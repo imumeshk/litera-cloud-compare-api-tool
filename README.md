@@ -25,7 +25,7 @@ A Windows desktop tool for the **Litera Cloud Compare API Tool**, written entire
 |---|---|
 | OS | Windows 10 or 11 (the window uses WPF) |
 | PowerShell | Windows PowerShell 5.1 (included with Windows) or PowerShell 7 |
-| Litera | A Litera One tenant with API access: a **Base URL** and an **API key**, supplied by your Litera administrator |
+| Litera | A Litera Platform tenant with API access: a **Base URL** and an **API key**, supplied by your Litera administrator |
 | Add-ins (optional) | Microsoft Word and Outlook for Windows; the task pane loads Microsoft's `office.js`, so `appsforoffice.microsoft.com` must be reachable |
 
 ## Quick start
@@ -98,7 +98,7 @@ Found a vulnerability? Please follow [SECURITY.md](SECURITY.md) rather than open
 
 ## Disclaimer
 
-This is an **independent, community-built tool**. It is **not** a product of, and is **not** affiliated with, sponsored by, endorsed by or supported by Litera. "Litera", "Litera One" and related names and logos are trademarks of their respective owners and are used here only to describe what the tool works with.
+This is an **independent, community-built tool**. It is **not** a product of, and is **not** affiliated with, sponsored by, endorsed by or supported by Litera. "Litera", "Litera Platform", "Litera Compare" and related names and logos are trademarks of their respective owners and are used here only to describe what the tool works with.
 
 - **No warranty.** The software is provided "as is" and "as available", without warranty of any kind, express or implied, including merchantability, fitness for a particular purpose, accuracy and non-infringement. To the fullest extent permitted by law, the authors and contributors are not liable for any claim, damages or other liability arising from the use of, or inability to use, the software.
 - **Your data, your responsibility.** The tool sends the documents you choose to the Litera API. You are responsible for deciding whether that is permitted for those documents (client confidentiality, privilege, data-protection and retention rules, your organisation's policies and your agreement with Litera) and for keeping your API key secure.
