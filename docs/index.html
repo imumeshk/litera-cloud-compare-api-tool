@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Litera Cloud Compare API - user and setup guide</title>
+<style>
+  :root {
+    --paper: #fbfcfe;
+    --panel: #f0f3f9;
+    --ink: #18212f;
+    --muted: #586377;
+    --rule: #dbe1ea;
+    --insert: #1f4fd8;
+    --insert-tint: #e8eeff;
+    --delete: #b3261e;
+    --delete-tint: #fdeceb;
+    --ok: #1b6b3a;
+    --ok-tint: #e5f4ea;
+    --warn: #8a5a00;
+    --warn-tint: #fff3d9;
+    --code-bg: #eef1f7;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0f1520;
+      --panel: #19212f;
+      --ink: #e6ebf3;
+      --muted: #9aa6ba;
+      --rule: #2a3447;
+      --insert: #7c9bff;
+      --insert-tint: #1b2748;
+      --delete: #ff8a80;
+      --delete-tint: #3a1f21;
+      --ok: #6fd391;
+      --ok-tint: #17301f;
+      --warn: #f2c15c;
+      --warn-tint: #352a10;
+      --code-bg: #1a2232;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1.2rem; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.65 var(--sans); }
+  a { color: var(--insert); text-underline-offset: 2px; }
+  a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--insert); outline-offset: 2px; border-radius: 3px; }
+  .skip { position: absolute; left: -999px; top: 0; background: var(--ink); color: var(--paper); padding: .6rem 1rem; z-index: 10; }
+  .skip:focus { left: .5rem; top: .5rem; }
+
+  /* ---- hero ---- */
+  .hero { border-bottom: 1px solid var(--rule); padding: clamp(2rem, 6vw, 4.5rem) 1.25rem clamp(1.6rem, 4vw, 3rem); }
+  .hero-inner { max-width: 1120px; margin: 0 auto; }
+  .hero h1 { font: 600 clamp(2.1rem, 5.6vw, 3.7rem)/1.06 var(--serif); margin: 0 0 .35rem; letter-spacing: -.01em; }
+  .hero .kind { font: 500 1.15rem/1.4 var(--sans); color: var(--muted); margin: 0 0 1.6rem; }
+  .hero p.lead { max-width: 62ch; font-size: 1.1rem; margin: 0 0 1.3rem; }
+  .hero-links { display: flex; flex-wrap: wrap; gap: .5rem 1.6rem; margin: 0; padding: 0; list-style: none; font-weight: 600; }
+  .hero-links a { text-decoration: none; border-bottom: 2px solid var(--insert); padding-bottom: 1px; }
+
+  /* ---- layout ---- */
+  .shell { max-width: 1120px; margin: 0 auto; padding: 0 1.25rem; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 3rem; }
+  nav.toc { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 1.6rem 0 2rem; font-size: .93rem; }
+  nav.toc h2 { font: 600 .95rem/1.3 var(--sans); margin: 1.2rem 0 .35rem; color: var(--muted); }
+  nav.toc h2:first-child { margin-top: 0; }
+  nav.toc ul { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--rule); }
+  nav.toc li a { display: block; padding: .22rem .8rem; color: var(--ink); text-decoration: none; margin-left: -2px; border-left: 2px solid transparent; }
+  nav.toc li a:hover { color: var(--insert); }
+  nav.toc li a.current { border-left-color: var(--insert); color: var(--insert); font-weight: 600; }
+  details.toc-mobile { display: none; }
+  .shell > div { min-width: 0; }
+  main { padding: 2.2rem 0 5rem; min-width: 0; }
+  main > section { padding-bottom: 2.4rem; }
+  main > section + section { border-top: 1px solid var(--rule); padding-top: 2.4rem; }
+  h2 { font: 600 clamp(1.7rem, 3.4vw, 2.2rem)/1.2 var(--serif); margin: 0 0 1rem; letter-spacing: -.005em; }
+  h3 { font: 600 1.22rem/1.35 var(--serif); margin: 2rem 0 .55rem; }
+  h4 { font: 700 1rem/1.4 var(--sans); margin: 1.4rem 0 .3rem; }
+  p, li { max-width: 74ch; }
+  p { margin: 0 0 1rem; }
+  .part { font: 500 .98rem/1.4 var(--sans); color: var(--muted); margin: 0 0 .25rem; }
+
+  /* ---- content pieces ---- */
+  code, kbd { font: .9em var(--mono); background: var(--code-bg); padding: .08em .35em; border-radius: 4px; }
+  kbd { border: 1px solid var(--rule); border-bottom-width: 2px; }
+  pre { position: relative; background: var(--code-bg); border: 1px solid var(--rule); border-radius: 6px; padding: .9rem 1rem; overflow-x: auto; margin: 0 0 1.2rem; font: .88rem/1.55 var(--mono); }
+  pre code { background: none; padding: 0; font: inherit; }
+  pre button.copy { position: absolute; top: .4rem; right: .4rem; font: 600 .78rem var(--sans); background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px; padding: .15rem .55rem; cursor: pointer; }
+  .scroll { overflow-x: auto; margin: 0 0 1.4rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .94rem; min-width: 560px; }
+  th, td { text-align: left; vertical-align: top; padding: .55rem .8rem; border-bottom: 1px solid var(--rule); }
+  th { font-weight: 700; background: var(--panel); border-bottom: 2px solid var(--rule); }
+  td:first-child { min-width: 10.5rem; }
+  .callout { border-left: 4px solid var(--insert); background: var(--insert-tint); padding: .8rem 1rem; margin: 0 0 1.3rem; border-radius: 0 6px 6px 0; max-width: 74ch; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout.warn { border-left-color: var(--warn); background: var(--warn-tint); }
+  .callout.danger { border-left-color: var(--delete); background: var(--delete-tint); }
+  .callout.ok { border-left-color: var(--ok); background: var(--ok-tint); }
+  .callout strong:first-child { font-weight: 700; }
+  ol.steps { list-style: none; counter-reset: step; margin: 0 0 1.4rem; padding: 0; }
+  ol.steps > li { counter-increment: step; position: relative; padding: 0 0 1.1rem 3rem; max-width: 74ch; }
+  ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: .05rem; width: 2rem; height: 2rem; border-radius: 50%; background: var(--insert); color: var(--paper); font: 700 .95rem/2rem var(--sans); text-align: center; }
+  ol.steps > li:not(:last-child)::after { content: ""; position: absolute; left: calc(1rem - 1px); top: 2.2rem; bottom: .2rem; width: 2px; background: var(--rule); }
+  ol.steps > li > strong:first-child { display: block; margin-bottom: .1rem; }
+  ul.plain { padding-left: 1.2rem; margin: 0 0 1.2rem; }
+  ul.plain li { margin-bottom: .35rem; }
+  dl.defs { margin: 0 0 1.2rem; max-width: 74ch; }
+  dl.defs dt { font-weight: 700; margin-top: .9rem; }
+  dl.defs dd { margin: .1rem 0 0; }
+  .ui { font-weight: 600; }
+
+  /* ---- figures ---- */
+  figure { margin: 1.4rem 0 1.8rem; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: .6rem; max-width: 74ch; }
+  .window { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--paper); font-size: .78rem; max-width: 760px; box-shadow: 0 1px 0 var(--rule); }
+  .w-head { background: #2f55c4; color: #fff; padding: .55rem .8rem; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+  .w-head b { font: 600 .98rem var(--serif); }
+  .w-head .pill { flex: 1; min-width: 120px; background: rgba(255,255,255,.18); border-radius: 99px; padding: .15rem .7rem; }
+  .w-head .btn { background: rgba(255,255,255,.2); border-radius: 5px; padding: .15rem .6rem; }
+  .w-tabs { display: flex; gap: 1rem; padding: .5rem .8rem 0; border-bottom: 1px solid var(--rule); color: var(--muted); flex-wrap: wrap; }
+  .w-tabs span { padding-bottom: .35rem; }
+  .w-tabs .on { color: var(--insert); border-bottom: 2px solid var(--insert); font-weight: 600; }
+  .w-body { display: grid; grid-template-columns: 1.5fr 1fr; gap: .7rem; padding: .8rem; background: var(--panel); }
+  .w-card { background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .7rem; margin-bottom: .6rem; }
+  .w-card:last-child { margin-bottom: 0; }
+  .w-card h5 { margin: 0 0 .4rem; font: 700 .72rem var(--sans); color: var(--muted); }
+  .w-row { display: flex; gap: .4rem; align-items: center; margin-bottom: .3rem; }
+  .w-row i { flex: 1; height: 1.2rem; border: 1px solid var(--rule); border-radius: 3px; background: var(--panel); }
+  .w-foot { display: flex; justify-content: space-between; align-items: center; padding: .55rem .8rem; border-top: 1px solid var(--rule); }
+  .w-foot .run { background: var(--insert); color: var(--paper); border-radius: 5px; padding: .25rem .8rem; font-weight: 700; }
+  .n { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--delete); color: #fff; font: 700 .7rem var(--sans); margin-right: .3rem; flex: none; }
+  .pane { width: 250px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); padding: 1rem; font-size: .8rem; }
+  .pane h6 { margin: 0; font: 600 1.35rem var(--serif); }
+  .pane p { margin: 0 0 .7rem; color: var(--muted); max-width: none; }
+  .pane .sec { font-weight: 700; margin: .6rem 0 .25rem; }
+  .pane .opt { background: var(--panel); border-radius: 5px; padding: .35rem .6rem; margin-bottom: .25rem; }
+  .pane .go { background: var(--insert); color: var(--paper); border-radius: 5px; text-align: center; padding: .45rem; font-weight: 700; margin-top: .9rem; }
+  .pane .sel { background: var(--panel); border-radius: 5px; padding: .35rem .6rem; margin-top: .5rem; color: var(--muted); }
+  .figrow { display: flex; gap: 2rem; flex-wrap: wrap; align-items: flex-start; }
+  .figrow > figure { flex: 0 0 250px; max-width: 250px; margin: .4rem 0 0; }
+  .figrow > div { flex: 1 1 300px; min-width: 0; }
+  .tree { font: .86rem/1.6 var(--mono); background: var(--code-bg); border: 1px solid var(--rule); border-radius: 6px; padding: .9rem 1.1rem; overflow-x: auto; white-space: pre; }
+  .layers { display: grid; gap: .35rem; max-width: 520px; }
+  .layers div { border: 1px solid var(--rule); border-left: 4px solid var(--insert); border-radius: 0 6px 6px 0; padding: .45rem .8rem; background: var(--panel); }
+  .layers div:nth-child(2) { border-left-color: var(--ok); margin-left: 1rem; }
+  .layers div:nth-child(3) { border-left-color: var(--warn); margin-left: 2rem; }
+  .layers b { display: block; }
+  .layers span { color: var(--muted); font-size: .92rem; }
+
+  footer.end { border-top: 1px solid var(--rule); color: var(--muted); font-size: .9rem; padding: 1.4rem 1.25rem 2.5rem; text-align: center; }
+
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    nav.toc { display: none; }
+    details.toc-mobile { display: block; margin: 1rem 0 0; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+    details.toc-mobile summary { padding: .7rem 1rem; font-weight: 700; cursor: pointer; }
+    details.toc-mobile .toc-body { padding: 0 1rem 1rem; columns: 2 200px; }
+    details.toc-mobile h2 { font: 600 .9rem var(--sans); color: var(--muted); margin: .8rem 0 .2rem; break-after: avoid; }
+    details.toc-mobile ul { list-style: none; margin: 0; padding: 0; }
+    details.toc-mobile a { display: block; padding: .2rem 0; }
+    .w-body { grid-template-columns: 1fr; }
+  }
+  @media print {
+    nav.toc, details.toc-mobile, pre button.copy, .skip { display: none !important; }
+    .shell { display: block; }
+    body { background: #fff; color: #000; font-size: 11pt; }
+    main > section { break-inside: auto; }
+    h2, h3 { break-after: avoid; }
+    pre, table, figure, .callout { break-inside: avoid; }
+    a { color: inherit; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the guide</a>
+
+<header class="hero">
+  <div class="hero-inner">
+    <h1>Litera Cloud Compare API</h1>
+    <p class="kind">User and setup guide for version 2.0.0</p>
+    <p class="lead">Compare Word, PDF, PowerPoint and Excel files with the Litera One Compare API - from one PowerShell script. Use it in its own window, inside Word and Outlook, or from the command line.</p>
+    <ul class="hero-links">
+      <li><a href="#requirements">Set it up</a></li>
+      <li><a href="#compare">Compare two files</a></li>
+      <li><a href="#addins">Use it in Word and Outlook</a></li>
+      <li><a href="#cli">Automate it</a></li>
+      <li><a href="#troubleshooting">Fix a problem</a></li>
+    </ul>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="toc" aria-label="Contents">
+    <h2>Get started</h2>
+    <ul>
+      <li><a href="#requirements">What you need</a></li>
+      <li><a href="#install">Install and first run</a></li>
+      <li><a href="#connect">Connect to Litera</a></li>
+    </ul>
+    <h2>Everyday use</h2>
+    <ul>
+      <li><a href="#compare">Compare two files</a></li>
+      <li><a href="#results">Results and packages</a></li>
+      <li><a href="#presets">Presets</a></li>
+      <li><a href="#output">After each comparison</a></li>
+      <li><a href="#runner">Collection Runner</a></li>
+      <li><a href="#info">Info, spec and log</a></li>
+    </ul>
+    <h2>Word and Outlook</h2>
+    <ul>
+      <li><a href="#addins">How the add-ins work</a></li>
+      <li><a href="#addin-setup">Set up the add-ins</a></li>
+      <li><a href="#pane">Use the task pane</a></li>
+    </ul>
+    <h2>Automation</h2>
+    <ul>
+      <li><a href="#cli">Command line</a></li>
+      <li><a href="#sendto">Explorer Send to</a></li>
+    </ul>
+    <h2>Reference and help</h2>
+    <ul>
+      <li><a href="#settings">Settings reference</a></li>
+      <li><a href="#launch">Launch options</a></li>
+      <li><a href="#files">Files and folders</a></li>
+      <li><a href="#security">Security and privacy</a></li>
+      <li><a href="#troubleshooting">Troubleshooting</a></li>
+      <li><a href="#maintenance">Update and remove</a></li>
+      <li><a href="#glossary">Glossary</a></li>
+    </ul>
+  </nav>
+
+  <div>
+    <details class="toc-mobile">
+      <summary>Contents</summary>
+      <div class="toc-body">
+        <h2>Get started</h2>
+        <ul><li><a href="#requirements">What you need</a></li><li><a href="#install">Install and first run</a></li><li><a href="#connect">Connect to Litera</a></li></ul>
+        <h2>Everyday use</h2>
+        <ul><li><a href="#compare">Compare two files</a></li><li><a href="#results">Results and packages</a></li><li><a href="#presets">Presets</a></li><li><a href="#output">After each comparison</a></li><li><a href="#runner">Collection Runner</a></li><li><a href="#info">Info, spec and log</a></li></ul>
+        <h2>Word and Outlook</h2>
+        <ul><li><a href="#addins">How the add-ins work</a></li><li><a href="#addin-setup">Set up the add-ins</a></li><li><a href="#pane">Use the task pane</a></li></ul>
+        <h2>Automation</h2>
+        <ul><li><a href="#cli">Command line</a></li><li><a href="#sendto">Explorer Send to</a></li></ul>
+        <h2>Reference and help</h2>
+        <ul><li><a href="#settings">Settings reference</a></li><li><a href="#launch">Launch options</a></li><li><a href="#files">Files and folders</a></li><li><a href="#security">Security and privacy</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#maintenance">Update and remove</a></li><li><a href="#glossary">Glossary</a></li></ul>
+      </div>
+    </details>
+
+    <main id="content">
+
+<!-- ====================================================== GET STARTED -->
+<section id="requirements">
+  <p class="part">Get started</p>
+  <h2>What you need</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>You need</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr><td>Windows 10 or 11</td><td>With Windows PowerShell 5.1 (already installed) or PowerShell 7. The tool is a single file, <code>LiteraCompareTester.ps1</code>; nothing else is installed.</td></tr>
+      <tr><td>A Litera One Base URL and API key</td><td>Your Litera administrator provides both. The Base URL looks like <code>https://one.litera.com/us/api/v1</code> (the region is <code>us</code> or <code>eu</code>). The computer must be able to reach it over HTTPS.</td></tr>
+      <tr><td>A folder you can write to</td><td>The tool creates a <code>Data</code> folder next to the script for its settings and logs. If that folder is read-only it uses <code>%LOCALAPPDATA%\LiteraCloudCompareAPI\Data</code> instead.</td></tr>
+      <tr><td>For the add-ins: desktop Word and Outlook</td><td>Microsoft Word and Outlook for Windows. The task pane also loads Microsoft's <code>office.js</code> from <code>appsforoffice.microsoft.com</code>, so that address must not be blocked by your firewall or proxy.</td></tr>
+      <tr><td>For the add-ins: one security prompt</td><td>The first time the add-in server starts, Windows asks whether to trust a certificate for <code>localhost</code>. Choose <span class="ui">Yes</span>. Administrator rights are needed only if you want the tool to create a network share for Word (see <a href="#addin-setup">Set up the add-ins</a>).</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="install">
+  <h2>Install and first run</h2>
+  <ol class="steps">
+    <li><strong>Put the script in a folder you own.</strong>
+      Use something like <code>C:\Tools\LiteraCompare</code>, not <code>Program Files</code>. The <code>Data</code> folder is created beside it when the tool starts.</li>
+    <li><strong>Unblock the file if you downloaded it.</strong>
+      Right-click the file, choose <span class="ui">Properties</span>, tick <span class="ui">Unblock</span>, or run:
+      <pre><code>Unblock-File .\LiteraCompareTester.ps1</code></pre></li>
+    <li><strong>Start it.</strong>
+      Right-click the file and choose <span class="ui">Run with PowerShell</span>, or run:
+      <pre><code>powershell -ExecutionPolicy Bypass -File .\LiteraCompareTester.ps1</code></pre>
+      The script restarts itself once, because the window needs a particular PowerShell thread mode. That is normal.</li>
+    <li><strong>The window opens.</strong>
+      The header reads <em>Litera Cloud Compare API</em> and the status pill says <em>Not connected</em>. Continue with the next section.</li>
+  </ol>
+
+  <figure>
+    <div class="window" role="img" aria-label="Sketch of the main window with seven numbered areas">
+      <div class="w-head"><b>Litera Cloud Compare API</b><span class="pill"><span class="n">1</span>Connected - last verified today</span><span class="btn"><span class="n">2</span>Start server</span><span class="btn"><span class="n">3</span>Settings</span></div>
+      <div class="w-tabs"><span class="on"><span class="n">4</span>Documents (Word)</span><span>Presentations - Inline</span><span>Presentations - Side by Side</span><span>Spreadsheets (Excel)</span><span>Info / Capabilities</span><span>Collection Runner</span></div>
+      <div class="w-body">
+        <div>
+          <div class="w-card"><h5><span class="n">5</span>Documents</h5><div class="w-row"><span>Original</span><i></i><span>Browse…</span></div><div class="w-row"><span>Modified</span><i></i><span>Browse…</span></div></div>
+          <div class="w-card"><h5>Result</h5><div class="w-row"><span>Result type</span><i></i><span>Format</span><i></i></div><div class="w-row"><span>Output folder</span><i></i></div></div>
+        </div>
+        <div class="w-card"><h5><span class="n">6</span>Request options (optional)</h5><div class="w-row"><span>Preset</span><i></i></div><div class="w-row"><span>Passwords</span><i></i></div><div class="w-row"><span>Settings JSON</span><i></i></div></div>
+      </div>
+      <div class="w-foot"><span>Ready.</span><span class="run"><span class="n">7</span>Run comparison</span></div>
+    </div>
+    <figcaption>The main window. (1) Connection status. (2) Start or stop the Word and Outlook add-in server. (3) Settings. (4) One tab per comparison type, plus Info and the Collection Runner. (5) Choose the two files and where the result goes. (6) Optional extras: preset, passwords, settings. (7) Run the comparison.</figcaption>
+  </figure>
+</section>
+
+<section id="connect">
+  <h2>Connect to Litera</h2>
+  <ol class="steps">
+    <li><strong>Open Settings.</strong> Select <span class="ui">Settings</span> in the header.</li>
+    <li><strong>Enter the Base URL and the API key.</strong>
+      In the <em>Connection</em> section paste both values. A moment after you change either box, the tool tests the connection by itself; <span class="ui">Test connection</span> does it on demand.</li>
+    <li><strong>Choose a default output folder (recommended).</strong>
+      Under <em>Global output folder</em> select <span class="ui">Choose folder…</span>. Every tab and the Collection Runner use it unless a tab has its own folder.</li>
+    <li><strong>Select Save settings.</strong>
+      The status pill now shows the connection and the date it was last verified.</li>
+  </ol>
+  <div class="callout ok"><p><strong>Where your key goes.</strong> The API key is encrypted with Windows DPAPI for your Windows account on this computer and saved in <code>Data\config.json</code>. It is never written to a log, and the HTTP trace shows it only as <code>********</code>.</p></div>
+  <p>To confirm that everything the tool depends on is in place, use <span class="ui">Check setup</span> in Settings (see <a href="#addin-setup">Set up the add-ins</a>) - it lists each step with OK, WARN or FAIL.</p>
+</section>
+
+<!-- ====================================================== EVERYDAY USE -->
+<section id="compare">
+  <p class="part">Everyday use</p>
+  <h2>Compare two files</h2>
+  <ol class="steps">
+    <li><strong>Pick the tab that matches your files.</strong>
+      <span class="ui">Documents (Word)</span> also handles PDF, RTF and text files. Use <span class="ui">Presentations - Inline</span> or <span class="ui">Presentations - Side by Side</span> for PowerPoint, and <span class="ui">Spreadsheets (Excel)</span> for Excel.</li>
+    <li><strong>Choose the Original and the Modified file.</strong> Select <span class="ui">Browse…</span> for each. Both files must be of the same kind.</li>
+    <li><strong>Choose the result.</strong> Set <em>Result type</em> and <em>Format</em> - for example <em>Redline</em> as <em>pdf</em>.</li>
+    <li><strong>Select Run comparison.</strong> The tool uploads both files, waits for Litera to finish, downloads the result and saves it. Progress is shown at the bottom of the window.</li>
+    <li><strong>Open the result.</strong> <span class="ui">Open file</span> opens the saved result in its own application; <span class="ui">Open folder</span> shows it in Explorer.</li>
+  </ol>
+
+  <h3>Which files can be compared</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Kind</th><th>File types</th></tr></thead>
+    <tbody>
+      <tr><td>Word, PDF and text</td><td><code>doc docx docm dot dotx dotm rtf txt pdf</code></td></tr>
+      <tr><td>PowerPoint</td><td><code>ppt pps pot pptx pptm ppsx ppsm potx potm</code></td></tr>
+      <tr><td>Excel</td><td><code>xls xlsx</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>Each file can be up to 150 MB and must not be empty. A Word, Excel or PowerPoint file that needs a password to open is recognised <em>before</em> anything is uploaded: enter its password under <em>Request options</em> and run again.</p>
+
+  <h3>Request options</h3>
+  <dl class="defs">
+    <dt>Preset</dt><dd>A saved set of comparison settings. See <a href="#presets">Presets</a>. <span class="ui">Save as preset…</span> keeps the current settings as a new preset.</dd>
+    <dt>Original name, Modified name</dt><dd>The names that appear in the redline's header (defaults: <em>Original document</em>, <em>Modified document</em>).</dd>
+    <dt>Original password, Modified password</dt><dd>Passwords for files that need one to open. They are sent to Litera for that comparison and never saved.</dd>
+    <dt>Settings JSON</dt><dd>Comparison settings to override for this run, as JSON, for example <code>{"comparison_IgnoreCase": true}</code>. Applied after the preset.</dd>
+    <dt>Other top-level JSON</dt><dd>Extra fields for the request body, for advanced use.</dd>
+    <dt>Extra outputs</dt><dd>More results to request, as <code>type.format</code> separated by commas - for example <code>redline.pdf, changeList.json</code>.</dd>
+  </dl>
+  <div class="callout"><p><strong>Stop does not cancel the comparison.</strong> <span class="ui">Stop</span> only stops waiting. A comparison that has already started keeps running on Litera's side; you can fetch it later from the Collection Runner.</p></div>
+</section>
+
+<section id="results">
+  <h2>Results and packages</h2>
+  <h3>Result types</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Tab</th><th>Result type</th><th>Formats</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="4">Documents (Word)</td><td>Redline</td><td>doc, docx, docm, rtf, pdf, html</td></tr>
+      <tr><td>Redline with tracked changes</td><td>doc, docx</td></tr>
+      <tr><td>Redline pages</td><td>pdf</td></tr>
+      <tr><td>Change list</td><td>json</td></tr>
+      <tr><td rowspan="2">Presentations - Inline</td><td>Redline</td><td>ppt, pptx, pptm, pdf</td></tr>
+      <tr><td>Change list</td><td>json</td></tr>
+      <tr><td>Presentations - Side by Side</td><td>Redline</td><td>pdf</td></tr>
+      <tr><td>Spreadsheets (Excel)</td><td>Redline</td><td>xlsx</td></tr>
+    </tbody>
+  </table></div>
+  <p>Your Litera tenant may offer fewer options; <em>Info / Capabilities</em> shows what it supports, and the lists adapt to it.</p>
+
+  <h3>Packages: several results in one go</h3>
+  <p>The <em>Package</em> box asks for more than one result at once. All of them are saved in the same folder.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Package</th><th>Documents</th><th>Presentations - Inline</th></tr></thead>
+    <tbody>
+      <tr><td>Single result</td><td colspan="2">Only the result and format you selected. Other tabs always behave like this.</td></tr>
+      <tr><td>Review package</td><td>The result you selected, plus Redline as docx and pdf, and the change list</td><td>The result you selected, plus Redline as pptx and pdf, and the change list</td></tr>
+      <tr><td>Audit package</td><td>As Review, plus Redline with tracked changes (docx) and Redline pages (pdf)</td><td>Same as Review</td></tr>
+    </tbody>
+  </table></div>
+  <p>Only the results you asked for are saved. If Litera returns more than were requested, the extras are skipped and the activity log says so.</p>
+
+  <h3>Where results are saved</h3>
+  <ul class="plain">
+    <li><strong>Output folder</strong> - set on the tab (<span class="ui">Choose folder…</span>); if blank, the global folder from Settings is used.</li>
+    <li><strong>Folder template</strong> - a sub-folder pattern inside the output folder. The default is <code>{date}\{comparisonType}\{originalName}_vs_{modifiedName}</code>. Tokens: <code>{date}</code>, <code>{timestamp}</code>, <code>{comparisonType}</code>, <code>{originalName}</code>, <code>{modifiedName}</code>.</li>
+    <li><strong>Result name</strong> - the base name of the result files (default <em>ComparisonResult</em>). Existing files are never overwritten; a number is added instead.</li>
+    <li><strong>Create ZIP</strong> - also zips the result folder.</li>
+    <li>Each result folder gets a <code>manifest.json</code> that records what was compared and saved.</li>
+  </ul>
+  <p>If you prefer one flat folder, tick <em>Save results directly in the output folder</em> in Settings (see <a href="#output">After each comparison</a>).</p>
+</section>
+
+<section id="presets">
+  <h2>Presets</h2>
+  <p>A preset is a named set of comparison settings - for example <em>Legal redline</em> or <em>Ignore formatting</em>. Each preset belongs to one comparison type, because the available settings differ per type. Presets are saved on this computer in <code>Data\presets.json</code> and are used by the tabs, the Collection Runner and the Word and Outlook add-ins.</p>
+
+  <h3>Create and manage presets</h3>
+  <ol class="steps">
+    <li><strong>Open Settings and find Compare presets.</strong> The list shows every preset with its comparison type; the default is marked <em>[default]</em>.</li>
+    <li><strong>Select Add…</strong> The preset window opens. Enter a <em>Name</em> (required, up to 64 characters) and choose the <em>Comparison</em> type.</li>
+    <li><strong>Tick the settings you want and give them values.</strong>
+      Every setting that Litera lets you override is listed, with its description. Only ticked settings are saved. Use the filter box to find a setting, and <em>Show only included</em> to review your choices. The panel at the bottom shows the exact JSON that will be sent.</li>
+    <li><strong>Select Save.</strong> <span class="ui">Save as…</span> stores the same settings under a new name instead.</li>
+  </ol>
+  <p>Back in the list: <span class="ui">Edit…</span> (or double-click) changes a preset, <span class="ui">Save as…</span> copies it, <span class="ui">Delete</span> removes it, and <span class="ui">Set as default</span> / <span class="ui">Clear default</span> manage the default. You can keep one default per comparison type. On a tab, <span class="ui">Save as preset…</span> turns the selected preset plus the <em>Settings JSON</em> box into a new preset.</p>
+
+  <h3>What is sent with a comparison</h3>
+  <figure>
+    <div class="layers" role="img" aria-label="Three layers: default preset, selected preset, Settings JSON box; later layers win">
+      <div><b>1. The default preset of the comparison type</b><span>Always sent, if you have set one.</span></div>
+      <div><b>2. The preset you selected</b><span>Sent only when you select it, on top of the default.</span></div>
+      <div><b>3. The Settings JSON box on the tab</b><span>Applied last. Later layers win when they set the same setting.</span></div>
+    </div>
+    <figcaption>If nothing is selected and there is no default, no settings are sent at all and Litera uses its own defaults. The Collection Runner sends the default presets.</figcaption>
+  </figure>
+  <p>On a tab the <em>Preset</em> list starts with <em>(none)</em>, or with <em>Default preset: your-name</em> when a default exists. The same list appears in the Word and Outlook task pane.</p>
+</section>
+
+<section id="output">
+  <h2>After each comparison</h2>
+  <p>These options live in <span class="ui">Settings</span>, under <em>After each comparison</em>, and apply everywhere (tabs, runner, add-ins, command line).</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Option</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>Clean uploads</td><td>Deletes the two uploaded source files from the Litera server when a comparison finishes.</td></tr>
+      <tr><td>Delete results</td><td>Deletes the result files from the Litera server once they have been downloaded and verified. In the Word and Outlook add-ins this happens once a result has been saved, opened in Word or attached to an email; the menu then shows it as <em>removed from the server</em>. Without this option Litera keeps results for about two days.</td></tr>
+      <tr><td>Save results directly in the output folder</td><td>No date, type or name sub-folders, no <code>manifest.json</code>, no ZIP. Files are named <code>Original_vs_Modified_type.ext</code> (or after your <em>Result name</em> if you changed it). The folder template and ZIP controls are greyed out while this is on.</td></tr>
+      <tr><td>Open the result file after saving it</td><td>Opens the result you asked for in its default application when it has been saved.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="runner">
+  <h2>Collection Runner</h2>
+  <p>The <em>Collection Runner</em> tab runs many comparisons in one go and can call the other Litera endpoints.</p>
+  <h3>Build the list</h3>
+  <ul class="plain">
+    <li><span class="ui">Add comparison row</span> adds one row; choose its comparison type, files, result type, format and name.</li>
+    <li><span class="ui">Add rows from two folders…</span> pairs files that have the same name in an original folder and a modified folder.</li>
+    <li><span class="ui">Import YAML / OpenAPI…</span> and <span class="ui">Add rows from imported spec</span> create rows from an OpenAPI specification.</li>
+    <li><span class="ui">Add API call row</span> adds a call to a storage, info or status endpoint. Chain calls with <code>{{lastFileId}}</code>, <code>{{lastComparisonId}}</code> and <code>{{lastResultFileId}}</code>.</li>
+    <li><span class="ui">Remove selected</span> deletes rows; the <em>Run</em> tick includes or excludes a row.</li>
+  </ul>
+  <h3>Run it</h3>
+  <ol class="steps">
+    <li><strong>Choose the output folder</strong> with <span class="ui">Choose output folder…</span>.</li>
+    <li><strong>Choose the package and folder template</strong> at the bottom, and tick <em>Create ZIP</em> if you want one per result folder.</li>
+    <li><strong>Select Run selected.</strong> Tick <em>Run comparisons in parallel</em> to submit every comparison first and then wait for them together (only when all selected rows are comparisons).</li>
+    <li><strong>Read the Status and Response columns.</strong> <span class="ui">Copy IDs</span> and <span class="ui">Copy</span> put a row's identifiers or full response on the clipboard. <span class="ui">Open output folder</span> appears when the run is done.</li>
+  </ol>
+</section>
+
+<section id="info">
+  <h2>Info, spec and log</h2>
+  <h3>Info / Capabilities</h3>
+  <p><span class="ui">Get capabilities</span> asks Litera what your tenant offers; the result lists and tabs adapt to the answer. <span class="ui">Import OpenAPI spec…</span> reads a YAML or JSON specification, <span class="ui">Use spec base URL</span> copies its server address into Settings, and <span class="ui">Add imported types to runner</span> turns its endpoints into runner rows.</p>
+  <h3>Activity log</h3>
+  <p>The log at the bottom of the window records every step. <span class="ui">Log</span> in the header shows it again after you hide it (or tick <em>Show the activity log panel</em> in Settings). <em>HTTP trace (curl)</em> adds every request and response as a <code>curl</code> command, with the API key masked. <span class="ui">Export CSV</span> saves the log.</p>
+</section>
+
+<!-- ====================================================== ADD-INS -->
+<section id="addins">
+  <p class="part">Word and Outlook</p>
+  <h2>How the add-ins work</h2>
+  <p>The same script that shows the window can also act as a small web server on your own computer, at <code>https://localhost:8443</code> (the port can be changed). Word and Outlook show its page in a task pane. The pane sends your files to the script, and the script talks to Litera.</p>
+  <ul class="plain">
+    <li>Your API key stays inside the script; the pane never sees it.</li>
+    <li>The server listens on your computer only. Nothing outside can connect to it.</li>
+    <li>The server must be running whenever you use the pane: start it from the main window, from Settings, or have it start when you sign in to Windows.</li>
+    <li>When it runs it shows a tray icon (Open in browser, Open Litera Cloud Compare API window, Open manifest folder, Open server log, Stop server).</li>
+  </ul>
+</section>
+
+<section id="addin-setup">
+  <h2>Set up the add-ins</h2>
+  <p>All of this happens in <span class="ui">Settings</span>, in the section <em>Word add-in &amp; local server</em>.</p>
+  <ol class="steps">
+    <li><strong>Choose names, port and folder.</strong>
+      <em>Add-in name</em> is shown on the Word ribbon (up to 32 characters). <em>Outlook name</em> is the Outlook ribbon label; leave it empty to use the same name. <em>Server port</em> defaults to 8443. <em>Manifest folder</em> defaults to <code>Data\Add-ins Manifest</code>; it holds a <code>Word</code> and an <code>Outlook</code> sub-folder.</li>
+    <li><strong>Start the server.</strong>
+      Select <span class="ui">Start server</span> here or in the main window's header. The first time, Windows asks to trust a certificate for <code>localhost</code>: choose <span class="ui">Yes</span>. The header button changes to <span class="ui">Stop server</span> and a tray icon appears. Starting takes a few seconds.</li>
+    <li><strong>Word: generate and apply the manifest.</strong>
+      Select <span class="ui">Generate Word manifest</span>. Then choose how Word should find it and select <span class="ui">Apply to Word</span>:
+      <ul class="plain">
+        <li><em>Add the manifest folder to Word's trusted add-in catalog</em> - needs a shared folder, for example <code>\\PC\LiteraAddin</code>. If the folder is not shared, the tool offers to create a read-only share named <code>LiteraAddin</code> (this needs Windows administrator rights).</li>
+        <li><em>Also register the manifest for developer sideloading</em> - works with a local folder and no share.</li>
+      </ul></li>
+    <li><strong>Word: add it once.</strong>
+      Close every Word window and start Word again - Word reads its catalogs only at start-up. Then choose <span class="ui">Home</span> &gt; <span class="ui">Add-ins</span> &gt; <span class="ui">Advanced…</span> &gt; <span class="ui">SHARED FOLDER</span>, select the add-in and add it. Its button appears on the ribbon under the name you chose.</li>
+    <li><strong>Outlook: generate and add the manifest.</strong>
+      Select <span class="ui">Generate Outlook manifest</span>. In Outlook choose <span class="ui">Get Add-ins</span> &gt; <span class="ui">My add-ins</span> &gt; <span class="ui">Custom add-ins</span> &gt; <span class="ui">Add from file…</span> and pick <code>Outlook\Outlook add-in manifest.xml</code> from the manifest folder. The button appears when you read a message and when you write one.</li>
+    <li><strong>Run Check setup.</strong>
+      <span class="ui">Check setup</span> tests the manifest, the registration, the server, the certificate (and its end date) and more, and tells you which step is missing.</li>
+  </ol>
+  <div class="callout warn"><p><strong>Changing the Outlook name or permissions?</strong> Outlook keeps its own copy of the manifest. Select <span class="ui">Generate Outlook manifest</span>, remove the old custom add-in in Outlook, restart Outlook and add the new file. If an old label still shows, close Word and Outlook and select <span class="ui">Clear Office add-in cache</span>.</p></div>
+  <div class="callout"><p><strong>Generate only what you need.</strong> <span class="ui">Generate Word manifest</span> and <span class="ui">Generate Outlook manifest</span> each write just their own file; <span class="ui">Generate both</span> writes both. A running server refreshes manifests that already exist when your settings change, and never creates one you did not ask for.</p></div>
+
+  <h3>Optional conveniences</h3>
+  <ul class="plain">
+    <li><strong>Headless mode</strong> - when the script starts it runs only the server, in the background, and does not open the window. Bring the window back from the tray icon (<em>Open Litera Cloud Compare API window</em>) or start the script with <code>-Ui</code>.</li>
+    <li><strong>Start the server when I sign in to Windows</strong> - adds a sign-in entry for the current user (no administrator rights needed) that starts the script hidden with its tray icon.</li>
+    <li><strong>Settings changes</strong> (Base URL, API key, names, the options in <a href="#output">After each comparison</a>) reach a running server within a few seconds. A changed <em>port</em> needs a restart: <span class="ui">Restart server</span>.</li>
+    <li><strong>Certificate</strong> - the <code>localhost</code> certificate lasts two years. The tray menu shows its end date and the server warns you when 30 days or fewer remain; restarting the server then creates and trusts a new one.</li>
+  </ul>
+</section>
+
+<section id="pane">
+  <h2>Use the task pane</h2>
+  <div class="figrow">
+    <figure>
+      <div class="pane" role="img" aria-label="Sketch of the task pane in Outlook compose mode">
+        <h6>Compare</h6>
+        <p>Understand the differences between attachments.</p>
+        <div class="sec">Original</div>
+        <div class="opt">Local device</div>
+        <div class="opt">Contract v1.docx</div>
+        <div class="sec">Modified</div>
+        <div class="opt">Local device</div>
+        <div class="opt">Contract v2.docx</div>
+        <div class="sec">Preset</div>
+        <div class="sel" style="margin-top:0">Default preset: Legal redline</div>
+        <div class="go">Compare</div>
+      </div>
+      <figcaption>The task pane, here in Outlook: the two attachments are already suggested.</figcaption>
+    </figure>
+    <div>
+      <h3 style="margin-top:0">In Word</h3>
+      <ol class="steps">
+        <li><strong>Open the pane.</strong> Select the add-in's button on the ribbon.</li>
+        <li><strong>Choose Original and Modified.</strong> Use <em>Current Document</em> or <em>Local device</em>, or drag a file onto a section. The round arrow button swaps the two.</li>
+        <li><strong>Enter passwords if asked.</strong> A password box appears under a protected file.</li>
+        <li><strong>Select Compare.</strong> A progress message with <em>Cancel</em> is shown.</li>
+        <li><strong>Use the result.</strong> <span class="ui">Open redline in Word</span> opens it; <span class="ui">Save As</span> lists every result that was produced.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h3>In Outlook</h3>
+  <ul class="plain">
+    <li><strong>Reading a message:</strong> its file attachments are listed under Original and Modified (inline pictures and unsupported files are left out). Pick one for each, or use <em>Local device</em>.</li>
+    <li><strong>Smart suggestion:</strong> when two attachments have similar names - <code>Contract v1.docx</code> and <code>Contract v2.docx</code>, or <code>Agreement (draft)</code> and <code>Agreement (final)</code> - they are selected for you, the lower version or the draft as Original. You can change either choice. Nothing is compared until you select <span class="ui">Compare</span>.</li>
+    <li><strong>Writing a message:</strong> the same, using the attachments already on your draft - and <span class="ui">Attach to email</span> puts any result straight onto the message. A result that is already attached is marked <em>attached</em>.</li>
+  </ul>
+
+  <h3>Everywhere in the pane</h3>
+  <ul class="plain">
+    <li><span class="ui">Preset</span> - appears when presets exist for that kind of file. The default preset is always applied; pick another to add it.</li>
+    <li><span class="ui">History</span> (clock icon) - lists comparisons from the last two days; select one to see its results again.</li>
+    <li>Files over 150 MB, and empty files, are refused immediately with a message.</li>
+    <li>Two files of different kinds (for example Excel and Word) cannot be compared; the pane says so.</li>
+    <li>With <em>Delete results</em> on, a result you have saved, opened or attached is removed from the Litera server and greyed out in the menus.</li>
+  </ul>
+  <p>The tray icon's <em>Open in browser</em> shows the same pane in your web browser. There is no <em>Current Document</em> there, but <em>Local device</em> and drag and drop work.</p>
+</section>
+
+<!-- ====================================================== AUTOMATION -->
+<section id="cli">
+  <p class="part">Automation</p>
+  <h2>Command line</h2>
+  <p>With <code>-Original</code> and <code>-Modified</code> the script compares two files without opening a window and then exits. It uses the connection and options saved in Settings, and always sends the default preset of the comparison type.</p>
+<pre><code>.\LiteraCompareTester.ps1 -Original a.docx -Modified b.docx -Out C:\results
+.\LiteraCompareTester.ps1 -Original a.xlsx -Modified b.xlsx -Out C:\results -Preset "Ignore formatting"
+.\LiteraCompareTester.ps1 a.docx b.docx</code></pre>
+  <p>With two file names and no labels, the script works out which one is the original: lower version number first, then draft before final, then the older file.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Parameter</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>-Original</code>, <code>-Modified</code></td><td>The two files.</td></tr>
+      <tr><td><code>-Out</code></td><td>Output folder. Default: a <em>Litera Cloud Compare API</em> folder next to the modified file.</td></tr>
+      <tr><td><code>-ResultType</code>, <code>-ResultFormat</code></td><td>For example <code>Redline</code> and <code>docx</code>. Default: Redline as pdf (xlsx for Excel).</td></tr>
+      <tr><td><code>-Package</code></td><td><code>'Single result'</code> (default), <code>'Review package'</code> or <code>'Audit package'</code>.</td></tr>
+      <tr><td><code>-Preset</code></td><td>Name of a preset to add on top of the default preset.</td></tr>
+      <tr><td><code>-SingleFolder</code></td><td>Save directly in the output folder, with no sub-folders.</td></tr>
+      <tr><td><code>-Open</code></td><td>Open the result when done.</td></tr>
+      <tr><td><code>-Notify</code></td><td>Show a Windows notification when done (useful when running hidden).</td></tr>
+      <tr><td><code>-OriginalPassword</code>, <code>-ModifiedPassword</code></td><td>Passwords for protected files, as a <code>SecureString</code>.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Exit codes</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Code</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>Done; the result is saved.</td></tr>
+      <tr><td>1</td><td>The comparison or a transfer failed.</td></tr>
+      <tr><td>2</td><td>Bad arguments (missing or unsupported file, different kinds of file, unknown preset) or the connection is not set up yet - start the tool once and enter it in Settings.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Batch example</h3>
+<pre><code>Get-ChildItem C:\contracts\old -Filter *.docx | ForEach-Object {
+    $new = Join-Path C:\contracts\new $_.Name
+    powershell -NoProfile -ExecutionPolicy Bypass -File C:\Tools\LiteraCompare\LiteraCompareTester.ps1 `
+        -Original $_.FullName -Modified $new -Out C:\contracts\redlines -SingleFolder
+    if ($LASTEXITCODE -ne 0) { Write-Warning "$($_.Name) failed ($LASTEXITCODE)" }
+}</code></pre>
+  <p>The same script can run from Task Scheduler. It runs as your Windows user, so it can read the key saved for that user.</p>
+</section>
+
+<section id="sendto">
+  <h2>Explorer Send to</h2>
+  <ol class="steps">
+    <li><strong>Add the shortcut once.</strong>
+<pre><code>.\LiteraCompareTester.ps1 -InstallSendTo</code></pre></li>
+    <li><strong>Select two files in Explorer.</strong> They must be of the same kind - two Word files, two Excel files, and so on.</li>
+    <li><strong>Right-click, then Send to &gt; Litera Cloud Compare API (two files).</strong>
+      Nothing opens while it works. When it finishes, the result opens and a notification appears. The result is in a <em>Litera Cloud Compare API</em> folder next to the modified file.</li>
+  </ol>
+  <p>Remove the shortcut with <code>-UninstallSendTo</code>.</p>
+</section>
+
+<!-- ====================================================== REFERENCE -->
+<section id="settings">
+  <p class="part">Reference and help</p>
+  <h2>Settings reference</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Setting</th><th>What it does</th><th>Default</th></tr></thead>
+    <tbody>
+      <tr><td>Base URL</td><td>The Litera API address, for example <code>https://one.litera.com/us/api/v1</code>.</td><td>-</td></tr>
+      <tr><td>API key</td><td>Your key. Stored encrypted for your Windows account.</td><td>-</td></tr>
+      <tr><td>Global output folder</td><td>Where results go when a tab or the runner has no folder of its own. <span class="ui">Clear</span> empties it.</td><td>Not set</td></tr>
+      <tr><td>Clean uploads</td><td>Delete the uploaded source files from Litera when a comparison finishes.</td><td>Off</td></tr>
+      <tr><td>Delete results</td><td>Delete result files from Litera once downloaded (add-ins: once saved, opened or attached).</td><td>Off</td></tr>
+      <tr><td>Save results directly in the output folder</td><td>Flat output: no sub-folders, manifest or ZIP.</td><td>Off</td></tr>
+      <tr><td>Open the result file after saving it</td><td>Open the requested result when it is saved.</td><td>Off</td></tr>
+      <tr><td>Compare presets</td><td>Add, edit, copy, delete presets; set or clear the default of a comparison type. See <a href="#presets">Presets</a>.</td><td>None</td></tr>
+      <tr><td>Show the activity log panel</td><td>Show or hide the log at the bottom of the window.</td><td>On</td></tr>
+      <tr><td>Add-in name</td><td>Label of the Word add-in (up to 32 characters).</td><td>Litera Cloud Compare API</td></tr>
+      <tr><td>Outlook name</td><td>Label of the Outlook add-in; empty uses the Word name.</td><td>Empty</td></tr>
+      <tr><td>Server port</td><td>The add-in is served from <code>https://localhost:PORT</code>. Changing it needs a restart of the server.</td><td>8443</td></tr>
+      <tr><td>Manifest folder</td><td>Holds the <code>Word</code> and <code>Outlook</code> sub-folders with the generated manifests.</td><td><code>Data\Add-ins Manifest</code></td></tr>
+      <tr><td>Headless mode</td><td>Start only the server, in the background, without the window.</td><td>Off</td></tr>
+      <tr><td>Start the server when I sign in to Windows</td><td>Adds a per-user sign-in entry that starts the script hidden.</td><td>Off</td></tr>
+      <tr><td>Add the manifest folder to Word's trusted add-in catalog</td><td>Registers the shared <code>Word</code> folder as a catalog.</td><td>-</td></tr>
+      <tr><td>Also register for developer sideloading</td><td>Registers the manifest for Word without a share.</td><td>-</td></tr>
+      <tr><td>Import YAML / JSON…, Use spec base URL</td><td>Read an OpenAPI specification; copy its server address into Base URL.</td><td>-</td></tr>
+    </tbody>
+  </table></div>
+  <h4>Buttons in the add-in section</h4>
+  <dl class="defs">
+    <dt>Start server, Restart server, Stop server, Open log</dt><dd>Control the add-in server. <em>Start server</em> saves the settings first.</dd>
+    <dt>Generate Word manifest, Generate Outlook manifest, Generate both</dt><dd>Write the manifest file(s) you ask for.</dd>
+    <dt>Apply to Word</dt><dd>Registers the Word manifest folder with Word (trusted catalog and/or developer sideload).</dd>
+    <dt>Check setup</dt><dd>Tests every step the add-ins depend on and says which one is missing.</dd>
+    <dt>Clear Office add-in cache</dt><dd>Empties Office's add-in cache (shared by Word, Outlook, Excel and PowerPoint). Close those programs first.</dd>
+    <dt>Create support bundle…</dt><dd>Saves a zip for diagnosing problems: versions, the Check setup report, the server log, your presets and your settings with the API key removed. The log can contain file names, so look through the zip before you share it.</dd>
+  </dl>
+  <p><span class="ui">Save settings</span> saves, re-tests the connection and closes the window. <span class="ui">Close</span> closes without saving.</p>
+</section>
+
+<section id="launch">
+  <h2>Launch options</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Command (after <code>.\LiteraCompareTester.ps1</code>)</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><em>(nothing)</em></td><td>Opens the window.</td></tr>
+      <tr><td><code>-Headless</code></td><td>Starts only the add-in server in the background (tray icon) and ends. <code>-Ui</code> overrides the Headless setting for one run.</td></tr>
+      <tr><td><code>-Serve</code></td><td>Runs the add-in server in this console, with the log on screen.</td></tr>
+      <tr><td><code>-Original a -Modified b -Out folder</code></td><td>Compares two files without a window. See <a href="#cli">Command line</a>.</td></tr>
+      <tr><td><code>a.docx b.docx</code></td><td>Same, with the original worked out for you.</td></tr>
+      <tr><td><code>-InstallSendTo</code>, <code>-UninstallSendTo</code></td><td>Adds or removes the Explorer Send to shortcut.</td></tr>
+      <tr><td><code>-SupportBundle [-Out file.zip]</code></td><td>Writes the support bundle (to the desktop by default).</td></tr>
+      <tr><td><code>-Register</code>, <code>-Unregister</code></td><td>Registers or removes the Word add-in for developer sideloading.</td></tr>
+      <tr><td><code>-Port 9443</code></td><td>Uses another port for the add-in server in this run.</td></tr>
+      <tr><td><code>-HttpTrace</code></td><td>Turns on the HTTP trace in the log.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="files">
+  <h2>Files and folders</h2>
+  <figure>
+<div class="tree">C:\Tools\LiteraCompare\
+├─ LiteraCompareTester.ps1
+└─ Data\
+   ├─ config.json            settings; the API key is encrypted
+   ├─ presets.json           compare presets and defaults
+   ├─ jobs.json              run history (the pane offers the last two days)
+   ├─ server.log             add-in server log
+   └─ Add-ins Manifest\
+      ├─ Word\Word add-in manifest.xml
+      └─ Outlook\Outlook add-in manifest.xml</div>
+    <figcaption>Everything the tool keeps lives in <code>Data</code>. Short-lived copies of files being transferred by the add-in server are placed in <code>%TEMP%\LiteraAddin</code> and removed afterwards.</figcaption>
+  </figure>
+  <div class="callout warn"><p><strong>Do not share the Data folder.</strong> It holds your settings and the encrypted API key. Share only the <code>Word</code> manifest folder if Word needs a network share.</p></div>
+</section>
+
+<section id="security">
+  <h2>Security and privacy</h2>
+  <ul class="plain">
+    <li><strong>Your API key</strong> is encrypted with Windows DPAPI for your account, never logged, and masked in the HTTP trace. For the add-ins it stays inside the script.</li>
+    <li><strong>Your files</strong> go from your computer to Litera, over HTTPS, and nowhere else. With <em>Clean uploads</em> and <em>Delete results</em> on, Litera keeps nothing after the comparison; without them it keeps files for about two days.</li>
+    <li><strong>The add-in server</strong> listens on <code>localhost</code> only, checks that requests come from its own page, and requires a per-session token. It never exposes the key.</li>
+    <li><strong>The certificate</strong> is a self-signed <code>localhost</code> certificate named <em>Litera Compare Add-in (localhost)</em>. It is trusted only for your Windows user, so only your programs accept it.</li>
+    <li><strong>Passwords</strong> you enter for protected files are used for that comparison and are never saved.</li>
+    <li><strong>The task pane page</strong> loads Microsoft's <code>office.js</code> from <code>appsforoffice.microsoft.com</code>; that is the only thing it fetches from the internet.</li>
+    <li><strong>Support bundles</strong> never contain the API key and shorten your Windows profile path. They can contain file names; check them before you send them.</li>
+  </ul>
+</section>
+
+<section id="troubleshooting">
+  <h2>Troubleshooting</h2>
+  <p>Start with <span class="ui">Check setup</span> in Settings: it names the step that is missing.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>What you see</th><th>Why, and what to do</th></tr></thead>
+    <tbody>
+      <tr><td>The script does not start, or says scripts are disabled</td><td>Start it with <code>powershell -ExecutionPolicy Bypass -File .\LiteraCompareTester.ps1</code>, and unblock the file (<code>Unblock-File</code>).</td></tr>
+      <tr><td>The status pill says <em>Not connected</em></td><td>Open Settings and check the Base URL and API key; select <span class="ui">Test connection</span>. The Base URL must look like <code>https://one.litera.com/us/api/v1</code>.</td></tr>
+      <tr><td>The Word or Outlook pane is blank</td><td>The server is not running. Select <span class="ui">Start server</span>. If the pane stays blank, check that <code>appsforoffice.microsoft.com</code> is reachable.</td></tr>
+      <tr><td>The add-in is not in Word</td><td>Select <span class="ui">Generate Word manifest</span> and <span class="ui">Apply to Word</span>, close all Word windows, start Word again and add it via <em>Shared folder</em>.</td></tr>
+      <tr><td>Outlook shows an old name or old permissions</td><td>Remove the custom add-in, restart Outlook and add <code>Outlook add-in manifest.xml</code> again. If needed, close Office and use <span class="ui">Clear Office add-in cache</span>.</td></tr>
+      <tr><td>"The add-in server did not stay running"</td><td>Open the server log (<span class="ui">Open log</span>). Usually the port is in use (choose another port) or the certificate prompt was declined (start the server and choose <span class="ui">Yes</span>).</td></tr>
+      <tr><td>A certificate warning appears in the tray</td><td>The <code>localhost</code> certificate is close to its end date. Restart the server: it creates and trusts a new one.</td></tr>
+      <tr><td>"…is password-protected. Enter its password…"</td><td>Type the password under <em>Request options</em> (or in the pane's password box) and run again.</td></tr>
+      <tr><td>"…is N MB - the limit is 150 MB per file", or "…is empty"</td><td>Litera accepts files up to 150 MB and rejects empty files. Use a smaller or non-empty file.</td></tr>
+      <tr><td>"These files can't be compared with each other"</td><td>Both files must be of the same kind (Word/PDF/text, PowerPoint, or Excel).</td></tr>
+      <tr><td>A result is greyed out as "removed from the server"</td><td><em>Delete results</em> is on and you already saved, opened or attached that result. The saved file is on your computer; run the comparison again for another copy.</td></tr>
+      <tr><td>A settings change did not reach the pane</td><td>Allow a few seconds. A changed <em>port</em> needs <span class="ui">Restart server</span>.</td></tr>
+      <tr><td>Something else goes wrong</td><td>Turn on <em>HTTP trace (curl)</em>, repeat the step, then use <span class="ui">Create support bundle…</span> and send the zip to your administrator.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="maintenance">
+  <h2>Update and remove</h2>
+  <h3>Update</h3>
+  <div class="callout"><p><strong>Updating from a version that was called "Litera Compare"?</strong> The name is now <em>Litera Cloud Compare API</em>. A saved add-in name that was still the old default changes by itself. Select <span class="ui">Generate Word manifest</span> / <span class="ui">Generate Outlook manifest</span> to refresh the ribbon label, and for Outlook remove and re-add the add-in. <code>-InstallSendTo</code> replaces the old <em>Litera Compare (two files)</em> shortcut with <em>Litera Cloud Compare API (two files)</em>. The certificate keeps its original name (<em>Litera Compare Add-in (localhost)</em>), so nothing needs to be trusted again.</p></div>
+  <ol class="steps">
+    <li><strong>Replace the script file</strong> with the new one. Keep the <code>Data</code> folder; your settings, presets and history carry over.</li>
+    <li><strong>Restart the add-in server</strong> if it is running.</li>
+    <li><strong>Generate the manifests again</strong> if the release notes say a manifest changed. For Outlook, remove and re-add the add-in.</li>
+  </ol>
+  <h3>Remove</h3>
+  <ol class="steps">
+    <li><strong>Stop the server</strong> (header button or tray icon).</li>
+    <li><strong>Turn off the sign-in entry:</strong> untick <em>Start the server when I sign in to Windows</em> and save.</li>
+    <li><strong>Remove the shortcuts and registrations:</strong>
+<pre><code>.\LiteraCompareTester.ps1 -UninstallSendTo
+.\LiteraCompareTester.ps1 -Unregister</code></pre>
+      Also remove the custom add-in in Outlook, and the shared folder if you created one.</li>
+    <li><strong>Delete the script and its Data folder.</strong> Optionally remove the certificate named <em>Litera Compare Add-in (localhost)</em> with <code>certmgr.msc</code> (Personal and Trusted Root Certification Authorities, current user).</li>
+  </ol>
+</section>
+
+<section id="glossary">
+  <h2>Glossary</h2>
+  <dl class="defs">
+    <dt>Redline</dt><dd>A document that shows the differences between two versions: insertions underlined, deletions struck through.</dd>
+    <dt>Redline with tracked changes</dt><dd>A Word document in which the differences are real Word tracked changes that you can accept or reject.</dd>
+    <dt>Redline pages</dt><dd>A PDF showing only the pages that contain changes.</dd>
+    <dt>Change list</dt><dd>A JSON file listing every change.</dd>
+    <dt>Comparison type</dt><dd>The kind of comparison: Documents, Presentations (Inline or Side by Side) or Spreadsheets.</dd>
+    <dt>Package</dt><dd>Several results requested together and saved in one folder.</dd>
+    <dt>Settings override</dt><dd>Comparison settings you send to replace Litera's defaults for one comparison. A preset is a saved settings override.</dd>
+    <dt>Preset</dt><dd>A named, saved settings override for one comparison type. One preset per type can be the default.</dd>
+    <dt>Task pane</dt><dd>The side panel inside Word or Outlook that this tool provides.</dd>
+    <dt>Manifest</dt><dd>The small XML file that tells Word or Outlook where an add-in lives and what it is called.</dd>
+    <dt>Headless</dt><dd>Running the add-in server in the background with no window, only a tray icon.</dd>
+    <dt>DPAPI</dt><dd>The Windows facility that encrypts data so that only your Windows account on this computer can read it.</dd>
+  </dl>
+</section>
+
+    </main>
+  </div>
+</div>
+
+<footer class="end">Litera Cloud Compare API 2.0.0 - user and setup guide. An unofficial community tool: not affiliated with, endorsed by or supported by Litera. Provided as is, without warranty - see the disclaimer in the README.</footer>
+
+<script>
+(function () {
+  // Copy buttons on code blocks
+  document.querySelectorAll('pre').forEach(function (pre) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'copy';
+    button.textContent = 'Copy';
+    button.addEventListener('click', function () {
+      var text = pre.querySelector('code') ? pre.querySelector('code').innerText : pre.innerText;
+      var done = function () { button.textContent = 'Copied'; setTimeout(function () { button.textContent = 'Copy'; }, 1400); };
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, done); }
+      else { var area = document.createElement('textarea'); area.value = text; document.body.appendChild(area); area.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(area); done(); }
+    });
+    pre.appendChild(button);
+  });
+  // Highlight the section being read in the contents rail
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  var byId = {};
+  links.forEach(function (link) { byId[link.getAttribute('href').slice(1)] = link; });
+  if ('IntersectionObserver' in window) {
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting && byId[entry.target.id]) {
+          links.forEach(function (link) { link.classList.remove('current'); });
+          byId[entry.target.id].classList.add('current');
+        }
+      });
+    }, { rootMargin: '-10% 0px -75% 0px' });
+    document.querySelectorAll('main > section[id]').forEach(function (section) { observer.observe(section); });
+  }
+})();
+</script>
+</body>
+</html>
