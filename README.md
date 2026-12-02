@@ -1,6 +1,6 @@
-# Litera Cloud Compare API
+# Litera Cloud Compare API Tool
 
-A Windows desktop tool for the **Litera One Compare API**, written entirely in PowerShell: a WPF window, a command line, and a built-in **Word and Outlook add-in**. One script, no installer, no extra runtime. Your settings and API key stay on your computer.
+A Windows desktop tool for the **Litera Cloud Compare API Tool**, written entirely in PowerShell: a WPF window, a command line, and a built-in **Word and Outlook add-in**. One script, no installer, no extra runtime. Your settings and API key stay on your computer.
 
 > **Unofficial community project.** Not affiliated with, endorsed by or supported by Litera. Provided "as is", without warranty. Read the [disclaimer](#disclaimer) before you use it with real documents.
 
