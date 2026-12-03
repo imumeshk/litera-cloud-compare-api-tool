@@ -1,0 +1,7 @@
+# Everything the tool writes at run time: settings, the encrypted API key, run history, logs, generated manifests
+Data/
+# Packages, reports and certificates
+*.zip
+*.pfx
+*.tmp
+publish-output/

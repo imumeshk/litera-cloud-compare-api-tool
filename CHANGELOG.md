@@ -3,6 +3,7 @@
 ## 2.0.0 - first public release
 
 ### Highlights
+- **Connection icon** in the header (connected / checking / disconnected / not set up): the saved connection is checked automatically at start-up, in the background and when the window is used again after a pause; click it to check now.
 - WPF window with a tab per comparison type (Word / PDF / text, PowerPoint inline and side by side, Excel), an Info / Capabilities tab and a Collection Runner.
 - Every documented result type and format, as a single result or a review / audit package; only the requested results are saved.
 - **Compare presets**: named sets of comparison settings, built from the OpenAPI settings schema, with a default per comparison type.

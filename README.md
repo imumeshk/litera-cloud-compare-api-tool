@@ -1,10 +1,10 @@
-# Litera Cloud Compare API Tool
+# Litera Cloud Compare API
 
-A Windows desktop tool for the **Litera Cloud Compare API Tool**, written entirely in PowerShell: a WPF window, a command line, and a built-in **Word and Outlook add-in**. One script, no installer, no extra runtime. Your settings and API key stay on your computer.
+A Windows desktop tool for the **Litera Platform Compare API**, written entirely in PowerShell: a WPF window, a command line, and a built-in **Word and Outlook add-in**. One script, no installer, no extra runtime. Your settings and API key stay on your computer.
 
 > **Unofficial community project.** Not affiliated with, endorsed by or supported by Litera. Provided "as is", without warranty. Read the [disclaimer](#disclaimer) before you use it with real documents.
 
-**Guide:** a full user and setup guide is in [`docs/index.html`](docs/index.html). Published at [`GitHub Pages`](https://imumeshk.github.io/litera-cloud-compare-api-tool); you can also download the file and open it in any browser.
+**Guide:** a full user and setup guide is in [`docs/index.html`](docs/index.html). Once GitHub Pages is on it is published at `https://imumeshk.github.io/litera-cloud-compare-api-tool/`; you can also download the file and open it in any browser.
 
 ---
 
@@ -17,6 +17,7 @@ A Windows desktop tool for the **Litera Cloud Compare API Tool**, written entire
 - **Command line and Explorer *Send to*** - compare two files from a script or a right-click, with exit codes for automation.
 - **Output options** - one flat folder or a dated folder tree, open the result when saved, optionally delete the files from the Litera server once you have them.
 - **Support bundle** - one zip with the Check setup report, logs and settings (API key removed) for diagnosing problems.
+- **Connection icon** - a Wi-Fi style icon in the window header shows at a glance whether the saved Base URL and API key work. It is checked automatically at start-up, again in the background and when you return to the window after being away; click it to check at once.
 - **Safe by default** - the API key is encrypted with Windows DPAPI and never logged; the add-in server listens on your computer only and keeps the key to itself.
 
 ## Requirements
@@ -98,7 +99,7 @@ Found a vulnerability? Please follow [SECURITY.md](SECURITY.md) rather than open
 
 ## Disclaimer
 
-This is an **independent, community-built tool**. It is **not** a product of, and is **not** affiliated with, sponsored by, endorsed by or supported by Litera. "Litera", "Litera Platform", "Litera Compare" and related names and logos are trademarks of their respective owners and are used here only to describe what the tool works with.
+This is an **independent, community-built tool**. It is **not** a product of, and is **not** affiliated with, sponsored by, endorsed by or supported by Litera. "Litera", "Litera Platform" and related names and logos are trademarks of their respective owners and are used here only to describe what the tool works with.
 
 - **No warranty.** The software is provided "as is" and "as available", without warranty of any kind, express or implied, including merchantability, fitness for a particular purpose, accuracy and non-infringement. To the fullest extent permitted by law, the authors and contributors are not liable for any claim, damages or other liability arising from the use of, or inability to use, the software.
 - **Your data, your responsibility.** The tool sends the documents you choose to the Litera API. You are responsible for deciding whether that is permitted for those documents (client confidentiality, privilege, data-protection and retention rules, your organisation's policies and your agreement with Litera) and for keeping your API key secure.

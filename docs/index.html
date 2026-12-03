@@ -148,6 +148,12 @@
   .layers b { display: block; }
   .layers span { color: var(--muted); font-size: .92rem; }
 
+  .conn { display: inline-flex; align-items: center; gap: .45rem; background: linear-gradient(90deg, #3659c9, #243e9e); color: #dce7ff; border-radius: 99px; padding: .22rem .85rem .22rem .6rem; font-size: .84rem; white-space: nowrap; }
+  .conn svg { flex: none; }
+  .conn.ok b { color: #98fb98; } .conn.chk b { color: #87cefa; } .conn.bad b { color: #ffb6c1; } .conn.off b { color: #fafad2; }
+  .conn.chk svg { animation: pulse 1.3s ease-in-out infinite alternate; }
+  @keyframes pulse { from { opacity: 1; } to { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .conn.chk svg { animation: none; } }
   footer.end { border-top: 1px solid var(--rule); color: var(--muted); font-size: .9rem; padding: 1.4rem 1.25rem 2.5rem; text-align: center; }
 
   @media (max-width: 900px) {
@@ -179,7 +185,7 @@
   <div class="hero-inner">
     <h1>Litera Cloud Compare API</h1>
     <p class="kind">User and setup guide for version 2.0.0</p>
-    <p class="lead">Compare Word, PDF, PowerPoint and Excel files with the Litera One Compare API - from one PowerShell script. Use it in its own window, inside Word and Outlook, or from the command line.</p>
+    <p class="lead">Compare Word, PDF, PowerPoint and Excel files with the Litera Platform Compare API - from one PowerShell script. Use it in its own window, inside Word and Outlook, or from the command line.</p>
     <ul class="hero-links">
       <li><a href="#requirements">Set it up</a></li>
       <li><a href="#compare">Compare two files</a></li>
@@ -257,7 +263,7 @@
     <thead><tr><th>You need</th><th>Details</th></tr></thead>
     <tbody>
       <tr><td>Windows 10 or 11</td><td>With Windows PowerShell 5.1 (already installed) or PowerShell 7. The tool is a single file, <code>LiteraCompareTester.ps1</code>; nothing else is installed.</td></tr>
-      <tr><td>A Litera One Base URL and API key</td><td>Your Litera administrator provides both. The Base URL looks like <code>https://one.litera.com/us/api/v1</code> (the region is <code>us</code> or <code>eu</code>). The computer must be able to reach it over HTTPS.</td></tr>
+      <tr><td>A Litera Platform Base URL and API key</td><td>Your Litera administrator provides both. The Base URL looks like <code>https://one.litera.com/us/api/v1</code> (the region is <code>us</code> or <code>eu</code>). The computer must be able to reach it over HTTPS.</td></tr>
       <tr><td>A folder you can write to</td><td>The tool creates a <code>Data</code> folder next to the script for its settings and logs. If that folder is read-only it uses <code>%LOCALAPPDATA%\LiteraCloudCompareAPI\Data</code> instead.</td></tr>
       <tr><td>For the add-ins: desktop Word and Outlook</td><td>Microsoft Word and Outlook for Windows. The task pane also loads Microsoft's <code>office.js</code> from <code>appsforoffice.microsoft.com</code>, so that address must not be blocked by your firewall or proxy.</td></tr>
       <tr><td>For the add-ins: one security prompt</td><td>The first time the add-in server starts, Windows asks whether to trust a certificate for <code>localhost</code>. Choose <span class="ui">Yes</span>. Administrator rights are needed only if you want the tool to create a network share for Word (see <a href="#addin-setup">Set up the add-ins</a>).</td></tr>
@@ -283,7 +289,7 @@
 
   <figure>
     <div class="window" role="img" aria-label="Sketch of the main window with seven numbered areas">
-      <div class="w-head"><b>Litera Cloud Compare API</b><span class="pill"><span class="n">1</span>Connected - last verified today</span><span class="btn"><span class="n">2</span>Start server</span><span class="btn"><span class="n">3</span>Settings</span></div>
+      <div class="w-head"><b>Litera Cloud Compare API</b><span class="pill"><span class="n">1</span><svg style="vertical-align:-2px;margin-right:.35rem" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><g fill="none" stroke="#8df0b2" stroke-width="2.2" stroke-linecap="round"><path d="M1.4,9.4 A15,15 0 0 1 22.6,9.4"/><path d="M4.9,12.9 A10,10 0 0 1 19.1,12.9"/><path d="M8.5,16.5 A5,5 0 0 1 15.5,16.5"/></g><circle cx="12" cy="20" r="1.8" fill="#8df0b2"/></svg>Connected · verified 09:41</span><span class="btn"><span class="n">2</span>Start server</span><span class="btn"><span class="n">3</span>Settings</span></div>
       <div class="w-tabs"><span class="on"><span class="n">4</span>Documents (Word)</span><span>Presentations - Inline</span><span>Presentations - Side by Side</span><span>Spreadsheets (Excel)</span><span>Info / Capabilities</span><span>Collection Runner</span></div>
       <div class="w-body">
         <div>
@@ -294,7 +300,7 @@
       </div>
       <div class="w-foot"><span>Ready.</span><span class="run"><span class="n">7</span>Run comparison</span></div>
     </div>
-    <figcaption>The main window. (1) Connection status. (2) Start or stop the Word and Outlook add-in server. (3) Settings. (4) One tab per comparison type, plus Info and the Collection Runner. (5) Choose the two files and where the result goes. (6) Optional extras: preset, passwords, settings. (7) Run the comparison.</figcaption>
+    <figcaption>The main window. (1) The connection icon and status: click it to check again. (2) Start or stop the Word and Outlook add-in server. (3) Settings. (4) One tab per comparison type, plus Info and the Collection Runner. (5) Choose the two files and where the result goes. (6) Optional extras: preset, passwords, settings. (7) Run the comparison.</figcaption>
   </figure>
 </section>
 
@@ -307,9 +313,26 @@
     <li><strong>Choose a default output folder (recommended).</strong>
       Under <em>Global output folder</em> select <span class="ui">Choose folder…</span>. Every tab and the Collection Runner use it unless a tab has its own folder.</li>
     <li><strong>Select Save settings.</strong>
-      The status pill now shows the connection and the date it was last verified.</li>
+      The connection icon at the top turns green and shows when the connection was last verified.</li>
   </ol>
   <div class="callout ok"><p><strong>Where your key goes.</strong> The API key is encrypted with Windows DPAPI for your Windows account on this computer and saved in <code>Data\config.json</code>. It is never written to a log, and the HTTP trace shows it only as <code>********</code>.</p></div>
+  <h3>The connection icon</h3>
+  <p>The icon at the top of the window, beside the status text, shows whether the tool can reach Litera with the saved Base URL and API key - like the Wi-Fi icon on your computer. You never need to open Settings to find out.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Icon</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><span class="conn ok"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><g fill="none" stroke="#8df0b2" stroke-width="2.2" stroke-linecap="round"><path d="M1.4,9.4 A15,15 0 0 1 22.6,9.4"/><path d="M4.9,12.9 A10,10 0 0 1 19.1,12.9"/><path d="M8.5,16.5 A5,5 0 0 1 15.5,16.5"/></g><circle cx="12" cy="20" r="1.8" fill="#8df0b2"/></svg><b>Connected · verified 09:41</b></span></td><td>Litera answered. The Run buttons are available.</td></tr>
+      <tr><td><span class="conn chk"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><g fill="none" stroke="#bfd6ff" stroke-width="2.2" stroke-linecap="round"><path d="M1.4,9.4 A15,15 0 0 1 22.6,9.4"/><path d="M4.9,12.9 A10,10 0 0 1 19.1,12.9"/><path d="M8.5,16.5 A5,5 0 0 1 15.5,16.5"/></g><circle cx="12" cy="20" r="1.8" fill="#bfd6ff"/></svg><b>Checking connection…</b></span></td><td>A check is running (the icon pulses). It gives up after 25 seconds.</td></tr>
+      <tr><td><span class="conn bad"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><g fill="none" stroke="#ff9c94" stroke-width="2.2" stroke-linecap="round"><path d="M1.4,9.4 A15,15 0 0 1 22.6,9.4"/><path d="M4.9,12.9 A10,10 0 0 1 19.1,12.9"/><path d="M8.5,16.5 A5,5 0 0 1 15.5,16.5"/></g><circle cx="12" cy="20" r="1.8" fill="#ff9c94"/><line x1="3" y1="3" x2="21" y2="21" stroke="#ff9c94" stroke-width="2.4" stroke-linecap="round"/></svg><b>Disconnected — API key rejected</b></span></td><td>Litera could not be reached or refused the key. The text gives the reason (key rejected, key not allowed, check the Base URL, timed out). Hover over the icon for the full message. The Run buttons are switched off until the connection is back.</td></tr>
+      <tr><td><span class="conn off"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><g fill="none" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round"><path d="M1.4,9.4 A15,15 0 0 1 22.6,9.4"/><path d="M4.9,12.9 A10,10 0 0 1 19.1,12.9"/><path d="M8.5,16.5 A5,5 0 0 1 15.5,16.5"/></g><circle cx="12" cy="20" r="1.8" fill="#cbd5e1"/><line x1="3" y1="3" x2="21" y2="21" stroke="#ff9c94" stroke-width="2.4" stroke-linecap="round"/></svg><b>Not set up — click to open Settings</b></span></td><td>No Base URL or API key is saved yet.</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="plain">
+    <li><strong>At start-up</strong> the tool checks the saved connection by itself, as soon as the window is drawn.</li>
+    <li><strong>In the background</strong> it checks again every 5 minutes while connected and every 30 seconds while disconnected, so the icon turns back to connected on its own when the network or VPN returns. Quiet checks do not flicker the buttons.</li>
+    <li><strong>When you come back</strong> to the window after a minute or more (after an idle period, for example), it checks straight away.</li>
+    <li><strong>Click the icon</strong> to check right now. If nothing is saved yet, the click opens Settings.</li>
+  </ul>
   <p>To confirm that everything the tool depends on is in place, use <span class="ui">Check setup</span> in Settings (see <a href="#addin-setup">Set up the add-ins</a>) - it lists each step with OK, WARN or FAIL.</p>
 </section>
 
@@ -703,7 +726,7 @@
     <thead><tr><th>What you see</th><th>Why, and what to do</th></tr></thead>
     <tbody>
       <tr><td>The script does not start, or says scripts are disabled</td><td>Start it with <code>powershell -ExecutionPolicy Bypass -File .\LiteraCompareTester.ps1</code>, and unblock the file (<code>Unblock-File</code>).</td></tr>
-      <tr><td>The status pill says <em>Not connected</em></td><td>Open Settings and check the Base URL and API key; select <span class="ui">Test connection</span>. The Base URL must look like <code>https://one.litera.com/us/api/v1</code>.</td></tr>
+      <tr><td>The connection icon is red with a slash (<em>Disconnected</em>), or grey (<em>Not set up</em>)</td><td>Hover over it for the reason. <em>API key rejected</em> or <em>not allowed</em>: check the key in Settings. <em>Check the Base URL</em> or <em>timed out</em>: check the address (<code>https://one.litera.com/us/api/v1</code>), your network, VPN or proxy. Click the icon to retry; it also retries by itself every 30 seconds.</td></tr>
       <tr><td>The Word or Outlook pane is blank</td><td>The server is not running. Select <span class="ui">Start server</span>. If the pane stays blank, check that <code>appsforoffice.microsoft.com</code> is reachable.</td></tr>
       <tr><td>The add-in is not in Word</td><td>Select <span class="ui">Generate Word manifest</span> and <span class="ui">Apply to Word</span>, close all Word windows, start Word again and add it via <em>Shared folder</em>.</td></tr>
       <tr><td>Outlook shows an old name or old permissions</td><td>Remove the custom add-in, restart Outlook and add <code>Outlook add-in manifest.xml</code> again. If needed, close Office and use <span class="ui">Clear Office add-in cache</span>.</td></tr>

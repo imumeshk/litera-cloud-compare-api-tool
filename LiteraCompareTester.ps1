@@ -3,7 +3,7 @@
     Litera Public API - Compare Tester (WPF GUI)
 
 .DESCRIPTION
-    A WPF front end for the Litera One Public API "Compare" endpoints.
+    A WPF front end for the Litera Platform Public API "Compare" endpoints.
     Covers Documents (Word/PDF), Presentations (inline / side-by-side, plus the
     tenant-default endpoint in the Collection Runner), Spreadsheets (Excel),
     the capabilities ("info") endpoint and the storage endpoints.
@@ -1624,7 +1624,7 @@ $AddinManifestTemplate = @'
   <ProviderName>Litera</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="__NAME__" />
-  <Description DefaultValue="Compare documents with the Litera One Compare API through a local PowerShell server." />
+  <Description DefaultValue="Compare documents with the Litera Platform Compare API through a local PowerShell server." />
   <IconUrl DefaultValue="__ORIGIN__/assets/icon-32.png" />
   <HighResolutionIconUrl DefaultValue="__ORIGIN__/assets/icon-80.png" />
   <SupportUrl DefaultValue="__ORIGIN__/" />
@@ -1715,7 +1715,7 @@ $AddinOutlookManifestTemplate = @'
   <ProviderName>Litera</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="__NAME__" />
-  <Description DefaultValue="Compare two attachments of an email (Word, PDF, Excel, PowerPoint, text) with the Litera One Compare API through a local PowerShell server, and attach the redline to the message you are writing." />
+  <Description DefaultValue="Compare two attachments of an email (Word, PDF, Excel, PowerPoint, text) with the Litera Platform Compare API through a local PowerShell server, and attach the redline to the message you are writing." />
   <IconUrl DefaultValue="__ORIGIN__/assets/icon-32.png" />
   <HighResolutionIconUrl DefaultValue="__ORIGIN__/assets/icon-80.png" />
   <SupportUrl DefaultValue="__ORIGIN__/" />
@@ -5263,8 +5263,20 @@ $xaml = @'
           <Border Width="30" Height="30" CornerRadius="7" Background="#33FFFFFF" Margin="0,0,10,0"><TextBlock Text="L" FontSize="16" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
           <StackPanel VerticalAlignment="Center"><TextBlock Text="Litera Cloud Compare API" FontSize="16" FontWeight="SemiBold" Foreground="White"/><TextBlock Text="API comparison workspace" FontSize="11" Foreground="#DCE7FF"/></StackPanel>
         </StackPanel>
-        <Border Grid.Column="1" Margin="16,0" Height="28" Padding="12,0" HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="14" Background="#22FFFFFF" MaxWidth="620">
-          <TextBlock x:Name="StatusText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="#DCE7FF" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Text="Not connected — open Settings (gear) and add your Base URL and API key."/>
+        <Border x:Name="ConnectionPill" Grid.Column="1" Margin="16,0" Height="30" Padding="10,0,14,0" HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="15" Background="#22FFFFFF" MaxWidth="620" Cursor="Hand">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Viewbox Width="20" Height="20" Margin="0,0,8,0" VerticalAlignment="Center">
+              <Canvas x:Name="ConnectionIcon" Width="24" Height="24">
+                <Path x:Name="WifiArcOuter" Data="M1.4,9.4 A15,15 0 0 1 22.6,9.4" Stroke="#CBD5E1" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                <Path x:Name="WifiArcMiddle" Data="M4.9,12.9 A10,10 0 0 1 19.1,12.9" Stroke="#CBD5E1" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                <Path x:Name="WifiArcInner" Data="M8.5,16.5 A5,5 0 0 1 15.5,16.5" Stroke="#CBD5E1" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                <Ellipse x:Name="WifiDot" Canvas.Left="10.2" Canvas.Top="18.2" Width="3.6" Height="3.6" Fill="#CBD5E1"/>
+                <Line x:Name="WifiSlash" X1="3" Y1="3" X2="21" Y2="21" Stroke="#FF9C94" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed"/>
+              </Canvas>
+            </Viewbox>
+            <TextBlock x:Name="StatusText" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="#DCE7FF" Text="Not set up — click to open Settings"/>
+          </Grid>
         </Border>
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
           <Button x:Name="ShowLogButton" Visibility="Collapsed" Height="30" Padding="10,0" Margin="0,0,8,0" Background="#2AFFFFFF" Foreground="White" ToolTip="Show the activity log"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7B3;" FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="Log" VerticalAlignment="Center"/></StackPanel></Button>
@@ -5295,7 +5307,7 @@ $xaml = @'
 
 $reader = New-Object System.Xml.XmlNodeReader ([xml]$xaml)
 $window = [Windows.Markup.XamlReader]::Load($reader)
-foreach ($name in 'SettingsButton','StatusText','MainTabs','LogBox','ExportLogButton','ToggleLogButton','LogPanel','LogRow','HttpTraceBox','LogSplitter','ShowLogButton','ServerToggleButton','ServerToggleDot','ServerToggleText') {
+foreach ($name in 'SettingsButton','StatusText','ConnectionPill','ConnectionIcon','WifiArcOuter','WifiArcMiddle','WifiArcInner','WifiDot','WifiSlash','MainTabs','LogBox','ExportLogButton','ToggleLogButton','LogPanel','LogRow','HttpTraceBox','LogSplitter','ShowLogButton','ServerToggleButton','ServerToggleDot','ServerToggleText') {
     Set-Variable -Name $name -Value $window.FindName($name) -Scope Script
 }
 
@@ -6236,17 +6248,38 @@ function Register-ConnectionAction {
 }
 
 function Set-ConnectionStatus {
-    param([string]$State, [string]$Message)
+    # Message = full text (Settings window, tooltip of the header icon); Short = the text beside the icon in the header.
+    param([string]$State, [string]$Message, [string]$Short = '')
     $script:ConnectionState = $State
+    $notConfigured = [string]::IsNullOrWhiteSpace($BaseUrlBox.Text) -or [string]::IsNullOrWhiteSpace($ApiKeyBox.Password)
     # The header sits on a dark gradient (light text); the Settings window is white (dark text).
+    $slash = $false; $pulse = $false; $hint = ''
     switch ($State) {
-        'Connected' { $headerBrush = [Windows.Media.Brushes]::PaleGreen;            $settingsColor = '#15803D' }
-        'Checking'  { $headerBrush = [Windows.Media.Brushes]::LightSkyBlue;         $settingsColor = '#1D4ED8' }
-        'Failed'    { $headerBrush = [Windows.Media.Brushes]::LightPink;            $settingsColor = '#B91C1C' }
-        default     { $headerBrush = [Windows.Media.Brushes]::LightGoldenrodYellow; $settingsColor = '#B45309' }
+        'Connected' { $headerBrush = [Windows.Media.Brushes]::PaleGreen;            $settingsColor = '#15803D'; $iconColor = '#8DF0B2'; $hint = 'Click to check again.' }
+        'Checking'  { $headerBrush = [Windows.Media.Brushes]::LightSkyBlue;         $settingsColor = '#1D4ED8'; $iconColor = '#BFD6FF'; $pulse = $true }
+        'Failed'    { $headerBrush = [Windows.Media.Brushes]::LightPink;            $settingsColor = '#B91C1C'; $iconColor = '#FF9C94'; $slash = $true; $hint = 'Click to retry now.' }
+        default     {
+            $headerBrush = [Windows.Media.Brushes]::LightGoldenrodYellow;           $settingsColor = '#B45309'
+            if ($notConfigured) { $iconColor = '#CBD5E1'; $slash = $true; $hint = 'Click to open Settings.' } else { $iconColor = '#FFE08A'; $hint = 'Click to check now.' }
+        }
     }
     $StatusText.Foreground = $headerBrush
-    $StatusText.Text = "●  $Message"
+    $StatusText.Text = if ($Short) { $Short } else { $Message }
+    # The Wi-Fi style icon: three arcs and a dot; a slash across it when there is no connection.
+    $iconBrush = (New-Object System.Windows.Media.BrushConverter).ConvertFromString($iconColor)
+    foreach ($arc in @($WifiArcOuter, $WifiArcMiddle, $WifiArcInner)) { $arc.Stroke = $iconBrush }
+    $WifiDot.Fill = $iconBrush
+    $WifiSlash.Visibility = if ($slash) { [System.Windows.Visibility]::Visible } else { [System.Windows.Visibility]::Collapsed }
+    if ($pulse) {
+        $animation = New-Object System.Windows.Media.Animation.DoubleAnimation(1.0, 0.3, [TimeSpan]::FromMilliseconds(650))
+        $animation.AutoReverse = $true
+        $animation.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
+        $ConnectionIcon.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $animation)
+    } else {
+        $ConnectionIcon.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null)
+        $ConnectionIcon.Opacity = 1.0
+    }
+    $ConnectionPill.ToolTip = if ($hint) { "$Message`n$hint" } else { $Message }
     if ($SettingsStatusText) {
         $SettingsStatusText.Foreground = (New-Object System.Windows.Media.BrushConverter).ConvertFromString($settingsColor)
         $SettingsStatusText.Text = $Message
@@ -6322,28 +6355,33 @@ function Update-LiteraCapabilities {
 }
 
 function Start-LiteraConnectionTest {
-    param([switch]$Automatic)
+    # -Quiet is the background re-check: it keeps the current state while it runs (no flicker of the buttons), skips the log
+    # unless the state changes, and leaves the capabilities and the saved settings alone while the connection stays healthy.
+    param([switch]$Automatic, [switch]$Quiet)
     $baseUrl = $BaseUrlBox.Text.Trim().TrimEnd('/')
     $key = $ApiKeyBox.Password.Trim()
     if ([string]::IsNullOrWhiteSpace($baseUrl) -or [string]::IsNullOrWhiteSpace($key)) {
-        Set-ConnectionStatus 'Unverified' 'Not connected — open Settings (gear) and add your Base URL and API key.'
+        Set-ConnectionStatus 'Unverified' 'Not connected — open Settings (gear) and add your Base URL and API key.' 'Not set up — click to open Settings'
         return
     }
     $baseUrlProblem = Test-LiteraBaseUrl -BaseUrl $baseUrl
     if ($baseUrlProblem) {
-        Set-ConnectionStatus 'Failed' $baseUrlProblem
+        Set-ConnectionStatus 'Failed' $baseUrlProblem 'Disconnected — check the Base URL'
         Write-LiteraLog $baseUrlProblem 'ERROR'
         return
     }
 
+    $stateBefore = $script:ConnectionState
     $script:ConnectionRequestId++
     $requestId = $script:ConnectionRequestId
     $checkingMessage = if ($Automatic) {
         if ($script:LastVerifiedAt) { "Checking saved connection… Last verified: $script:LastVerifiedAt" } else { 'Checking saved connection…' }
     } else { 'Checking connection…' }
-    Set-ConnectionStatus 'Checking' $checkingMessage
-    $TestButton.IsEnabled = $false
-    $TestButton.Content = 'Checking…'
+    if (-not $Quiet) {
+        Set-ConnectionStatus 'Checking' $checkingMessage 'Checking connection…'
+        $TestButton.IsEnabled = $false
+        $TestButton.Content = 'Checking…'
+    }
 
     # A previous request may still be waiting on DNS/proxy discovery.  Cancel
     # it before beginning a replacement check, so only the latest request can
@@ -6372,7 +6410,7 @@ function Start-LiteraConnectionTest {
         $client.Dispose(); $cancellation.Dispose()
         if ($script:ConnectionCancellation -eq $cancellation) { $script:ConnectionCancellation = $null }
         $TestButton.IsEnabled = $true; $TestButton.Content = 'Test connection'
-        Set-ConnectionStatus 'Failed' "Connection could not be started — $($_.Exception.Message)"
+        Set-ConnectionStatus 'Failed' "Connection could not be started — $($_.Exception.Message)" 'Disconnected — click to retry'
         Write-LiteraLog "Connection check could not be started: $($_.Exception.Message)" 'ERROR'
         return
     }
@@ -6385,7 +6423,7 @@ function Start-LiteraConnectionTest {
     # "Checking..." forever.  The per-request state travels on $timer.Tag instead.
     $timer.Tag = [pscustomobject]@{
         RequestId = $requestId; Task = $requestTask; Client = $client
-        Cancellation = $cancellation; StartedAt = $startedAt; Base = $baseUrl
+        Cancellation = $cancellation; StartedAt = $startedAt; Base = $baseUrl; Quiet = [bool]$Quiet; PreviousState = $stateBefore
     }
     $timer.Add_Tick({
         param($eventSource)
@@ -6422,21 +6460,25 @@ function Start-LiteraConnectionTest {
                 }
                 $info = $body | ConvertFrom-Json
                 $count = @($info.comparisons).Count
-                Update-LiteraCapabilities -Info $info
+                # A routine background re-check of a healthy connection must not touch the tabs or the saved settings.
+                $routine = $checkContext.Quiet -and $checkContext.PreviousState -eq 'Connected'
+                if (-not $routine) { Update-LiteraCapabilities -Info $info }
                 $script:LastVerifiedAt = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz')
                 $script:LastVerifiedBaseUrl = $checkContext.Base
-                Save-AppConfig -BaseUrl $BaseUrlBox.Text -ApiKey $ApiKeyBox.Password -CleanupUploadedFiles ([bool]$CleanupUploadsBox.IsChecked) -DeleteResultFiles ([bool]$DeleteResultsBox.IsChecked) -LastVerifiedAt $script:LastVerifiedAt -LastVerifiedBaseUrl $script:LastVerifiedBaseUrl
-                Set-ConnectionStatus 'Connected' "Connected — $count comparison type(s) available. Last verified: $script:LastVerifiedAt"
-                Write-LiteraLog "Connection verified successfully at $script:LastVerifiedAt."
+                if (-not $routine) { Save-AppConfig -BaseUrl $BaseUrlBox.Text -ApiKey $ApiKeyBox.Password -CleanupUploadedFiles ([bool]$CleanupUploadsBox.IsChecked) -DeleteResultFiles ([bool]$DeleteResultsBox.IsChecked) -LastVerifiedAt $script:LastVerifiedAt -LastVerifiedBaseUrl $script:LastVerifiedBaseUrl }
+                Set-ConnectionStatus 'Connected' "Connected — $count comparison type(s) available. Last verified: $script:LastVerifiedAt" "Connected · verified $((Get-Date).ToString('HH:mm'))"
+                if (-not $routine) { Write-LiteraLog $(if ($checkContext.PreviousState -eq 'Failed') { "Connection restored at $script:LastVerifiedAt." } else { "Connection verified successfully at $script:LastVerifiedAt." }) }
             } finally { $response.Dispose() }
         } catch {
             $detail = $_.Exception.Message
             if (-not $traced) { Write-LiteraHttpTrace -Operation "GET $($checkContext.Base)/compare/comparison/info" -Failure $detail -ElapsedMs ([DateTime]::UtcNow - $checkContext.StartedAt).TotalMilliseconds }
-            Set-ConnectionStatus 'Failed' "Connection failed — $detail"
-            Write-LiteraLog "Connection check failed: $detail" 'ERROR'
+            $reason = if ($detail -match '\b401\b') { 'API key rejected' } elseif ($detail -match '\b403\b') { 'API key not allowed' } elseif ($detail -match '\b404\b') { 'check the Base URL' } elseif ($detail -match 'timed out|cancelled') { 'timed out' } else { 'click to retry' }
+            Set-ConnectionStatus 'Failed' "Connection failed — $detail" "Disconnected — $reason"
+            if (-not ($checkContext.Quiet -and $checkContext.PreviousState -eq 'Failed')) { Write-LiteraLog "Connection check failed: $detail" 'ERROR' }
         } finally {
             $checkContext.Client.Dispose(); $checkContext.Cancellation.Dispose()
             if ($script:ConnectionCancellation -eq $checkContext.Cancellation) { $script:ConnectionCancellation = $null }
+            $script:ConnectionCheckedAt = [DateTime]::UtcNow
             $TestButton.IsEnabled = $true; $TestButton.Content = 'Test connection'
         }
     })
@@ -6445,7 +6487,7 @@ function Start-LiteraConnectionTest {
 
 function Confirm-LiteraConnection {
     if ($script:ConnectionState -eq 'Connected') { return $true }
-    [System.Windows.MessageBox]::Show('Connect successfully before running API actions. Open Settings (gear), update the connection details and use Test connection, or wait for the automatic check to finish.', 'Connection required', 'OK', 'Warning') | Out-Null
+    [System.Windows.MessageBox]::Show('Connect successfully before running API actions. Check the connection icon in the header (click it to retry), or open Settings (gear), update the connection details and use Test connection.', 'Connection required', 'OK', 'Warning') | Out-Null
     return $false
 }
 
@@ -6490,11 +6532,35 @@ $TestButton.Add_Click({ Start-LiteraConnectionTest })
 $ConnectionDebounceTimer.Add_Tick({ $script:ConnectionDebounceTimer.Stop(); Start-LiteraConnectionTest -Automatic })
 $settingsChanged = {
     $script:ConnectionDebounceTimer.Stop()
-    Set-ConnectionStatus 'Unverified' 'Settings changed — connection needs to be verified.'
+    Set-ConnectionStatus 'Unverified' 'Settings changed — connection needs to be verified.' 'Settings changed — verifying…'
     if (-not [string]::IsNullOrWhiteSpace($BaseUrlBox.Text) -and -not [string]::IsNullOrWhiteSpace($ApiKeyBox.Password)) { $script:ConnectionDebounceTimer.Start() }
 }
 $BaseUrlBox.Add_TextChanged($settingsChanged)
 $ApiKeyBox.Add_PasswordChanged($settingsChanged)
+
+# Keeping the header icon honest: the connection is checked at start-up, then again in the background - every 5 minutes while
+# it is healthy, every 30 seconds while it is down - and whenever the window is used again after a minute or more.  A click on
+# the icon checks at once (or opens Settings when there is no Base URL / API key yet).
+$script:ConnectionCheckedAt = $null
+$script:ConnectionRefreshTimer = New-Object Windows.Threading.DispatcherTimer
+$script:ConnectionRefreshTimer.Interval = [TimeSpan]::FromSeconds(30)
+
+function Invoke-ConnectionRefresh {
+    param([int]$MinimumAgeSeconds = -1)
+    if ([string]::IsNullOrWhiteSpace($BaseUrlBox.Text) -or [string]::IsNullOrWhiteSpace($ApiKeyBox.Password)) { return }
+    if ($script:ConnectionCancellation -or $script:ConnectionDebounceTimer.IsEnabled -or $script:ConnectionState -eq 'Checking') { return }
+    $limit = if ($MinimumAgeSeconds -ge 0) { $MinimumAgeSeconds } elseif ($script:ConnectionState -eq 'Connected') { 300 } else { 30 }
+    $age = if ($script:ConnectionCheckedAt) { ([DateTime]::UtcNow - $script:ConnectionCheckedAt).TotalSeconds } else { [double]::MaxValue }
+    if ($age -ge $limit) { Start-LiteraConnectionTest -Automatic -Quiet }
+}
+
+$script:ConnectionRefreshTimer.Add_Tick({ Invoke-ConnectionRefresh })
+$window.Add_Activated({ Invoke-ConnectionRefresh -MinimumAgeSeconds 60 })
+$ConnectionPill.Add_MouseLeftButtonUp({
+    if ([string]::IsNullOrWhiteSpace($BaseUrlBox.Text) -or [string]::IsNullOrWhiteSpace($ApiKeyBox.Password)) {
+        $settingsWindow.Owner = $window; [void]$settingsWindow.ShowDialog(); $settingsWindow.Owner = $null
+    } else { Start-LiteraConnectionTest -Automatic }
+})
 
 function New-ComparisonTab {
     param($TypeDef)
@@ -7104,7 +7170,7 @@ $SettingsUseSpecUrlButton.Add_Click($useSpecBaseUrl)
 # handlers can resolve them reliably in both Windows PowerShell and PowerShell 7.
 try {
     $wpfEventControls = @(
-        'window','settingsWindow','SettingsButton','SettingsStatusText','SettingsImportSpecButton','SettingsUseSpecUrlButton','SettingsSpecText','SettingsCloseButton','GlobalOutputFolderBox','GlobalOutputBrowseButton','GlobalOutputClearButton','BaseUrlBox','ApiKeyBox','SaveButton','TestButton','StatusText','MainTabs','LogBox','ExportLogButton','ToggleLogButton','LogPanel','LogRow','HttpTraceBox',
+        'window','settingsWindow','SettingsButton','StatusText','ConnectionPill','ConnectionIcon','WifiArcOuter','WifiArcMiddle','WifiArcInner','WifiDot','WifiSlash','SettingsStatusText','SettingsImportSpecButton','SettingsUseSpecUrlButton','SettingsSpecText','SettingsCloseButton','GlobalOutputFolderBox','GlobalOutputBrowseButton','GlobalOutputClearButton','BaseUrlBox','ApiKeyBox','SaveButton','TestButton','StatusText','MainTabs','LogBox','ExportLogButton','ToggleLogButton','LogPanel','LogRow','HttpTraceBox',
         'AddRunnerRowButton','AddFromSpecButton','RemoveRunnerRowButton','OutputFolderButton','OutputFolderText','RunnerGrid','RunnerProgress','RunSelectedButton','StopRunnerButton','RunnerStatusText',
         'GetInfoButton','ImportSpecButton','UseSpecUrlButton','RunnerSpecButton','InfoResultBox','runnerTab',
         'ApiCallBox','AddApiCallButton','ApiCallHint','ApiCalls','RunnerComparisonTypes','ComparisonTypes',
@@ -7160,17 +7226,14 @@ try {
         $script:ConnectionDebounceTimer.Stop()
         Update-SaveModeDisplays
         if ([string]::IsNullOrWhiteSpace($ApiKeyBox.Password)) {
-            Set-ConnectionStatus 'Unverified' 'Not connected — open Settings (gear) and add your Base URL and API key.'
+            Set-ConnectionStatus 'Unverified' 'Not connected — open Settings (gear) and add your Base URL and API key.' 'Not set up — click to open Settings'
         } else {
-            # Do not make a network request while the application is starting.
-            # Proxy discovery, VPN reconnects, or an unreachable saved endpoint
-            # can otherwise leave the initial UI looking stuck in "Checking…".
-            # The user can explicitly test the restored settings, and changing
-            # either setting still uses the normal debounced verification path.
-            $previous = if ($script:LastVerifiedAt) { " Last verified: $script:LastVerifiedAt." } else { '' }
-            Set-ConnectionStatus 'Unverified' "Saved settings loaded — open Settings and click Test connection to verify.$previous"
-            Write-LiteraLog 'Automatic connection verification was skipped at startup; use Test connection when ready.'
+            # Check the saved connection in the background (after the window is drawn): the header icon pulses while it runs and
+            # the check has its own 25-second deadline, so a slow proxy or VPN can never leave the window stuck.
+            Set-ConnectionStatus 'Checking' 'Checking saved connection…' 'Checking connection…'
+            $script:ConnectionDebounceTimer.Start()
         }
+        $script:ConnectionRefreshTimer.Start()
     }
     $window.Add_ContentRendered($onContentRendered)
     [void]$window.ShowDialog()
