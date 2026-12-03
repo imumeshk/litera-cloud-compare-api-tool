@@ -4,7 +4,7 @@ A Windows desktop tool for the **Litera Platform Compare API**, written entirely
 
 > **Unofficial community project.** Not affiliated with, endorsed by or supported by Litera. Provided "as is", without warranty. Read the [disclaimer](#disclaimer) before you use it with real documents.
 
-**Guide:** a full user and setup guide is in [`docs/index.html`](docs/index.html). Published at (GitHub Pages)[https://imumeshk.github.io/litera-cloud-compare-api-tool]; you can also download the file and open it in any browser.
+**Guide:** a full user and setup guide is in [`docs/index.html`](docs/index.html). Published at [GitHub Pages](https://imumeshk.github.io/litera-cloud-compare-api-tool); you can also download the file and open it in any browser.
 
 ---
 
