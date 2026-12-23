@@ -1,7 +1,34 @@
-# Everything the tool writes at run time: settings, the encrypted API key, run history, logs, generated manifests
+# Everything the tool writes at run time: settings (API key, encrypted), run history, logs, presets, certificate
 Data/
-# Packages, reports and certificates
-*.zip
+config.json
+jobs.json
+presets.json
+server.log
+server.log.old
+server.pid
+server.stop
+last-crash.log
+
+# Support bundles and generated add-in manifests
+LiteraCompare-support*.zip
+LiteraCloudCompareAPI-support*.zip
+Add-ins Manifest/
+
+# Certificates and keys
 *.pfx
-*.tmp
-publish-output/
+*.cer
+*.pem
+*.key
+
+# Comparison results and test files
+Results/
+*.docx
+*.pptx
+*.xlsx
+
+# OS / editor files
+Thumbs.db
+.DS_Store
+desktop.ini
+.vscode/
+.idea/
