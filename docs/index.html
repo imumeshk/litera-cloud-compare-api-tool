@@ -184,7 +184,7 @@
 <header class="hero">
   <div class="hero-inner">
     <h1>Litera Cloud Compare API</h1>
-    <p class="kind">User and setup guide for version 2.0.0</p>
+    <p class="kind">User and setup guide for version 2.1.0</p>
     <p class="lead">Compare Word, PDF, PowerPoint and Excel files with the Litera Platform Compare API - from one PowerShell script. Use it in its own window, inside Word and Outlook, or from the command line.</p>
     <ul class="hero-links">
       <li><a href="#requirements">Set it up</a></li>
@@ -378,10 +378,11 @@
   <div class="scroll"><table>
     <thead><tr><th>Tab</th><th>Result type</th><th>Formats</th></tr></thead>
     <tbody>
-      <tr><td rowspan="4">Documents (Word)</td><td>Redline</td><td>doc, docx, docm, rtf, pdf, html</td></tr>
+      <tr><td rowspan="5">Documents (Word)</td><td>Redline</td><td>doc, docx, docm, rtf, pdf, html</td></tr>
       <tr><td>Redline with tracked changes</td><td>doc, docx</td></tr>
       <tr><td>Redline pages</td><td>pdf</td></tr>
       <tr><td>Change list</td><td>json</td></tr>
+      <tr><td>AI-ready redline</td><td>md (if your tenant offers it)</td></tr>
       <tr><td rowspan="2">Presentations - Inline</td><td>Redline</td><td>ppt, pptx, pptm, pdf</td></tr>
       <tr><td>Change list</td><td>json</td></tr>
       <tr><td>Presentations - Side by Side</td><td>Redline</td><td>pdf</td></tr>
@@ -395,7 +396,7 @@
   <div class="scroll"><table>
     <thead><tr><th>Package</th><th>Documents</th><th>Presentations - Inline</th></tr></thead>
     <tbody>
-      <tr><td>Single result</td><td colspan="2">Only the result and format you selected. Other tabs always behave like this.</td></tr>
+      <tr><td>Single result</td><td colspan="2">Only the result and format you selected is requested and saved - nothing else. The <em>Additional outputs</em> box, <em>Create ZIP package</em> and the folder template are disabled. Other tabs always behave like this.</td></tr>
       <tr><td>Review package</td><td>The result you selected, plus Redline as docx and pdf, and the change list</td><td>The result you selected, plus Redline as pptx and pdf, and the change list</td></tr>
       <tr><td>Audit package</td><td>As Review, plus Redline with tracked changes (docx) and Redline pages (pdf)</td><td>Same as Review</td></tr>
     </tbody>
@@ -405,12 +406,12 @@
   <h3>Where results are saved</h3>
   <ul class="plain">
     <li><strong>Output folder</strong> - set on the tab (<span class="ui">Choose folder…</span>); if blank, the global folder from Settings is used.</li>
-    <li><strong>Folder template</strong> - a sub-folder pattern inside the output folder. The default is <code>{date}\{comparisonType}\{originalName}_vs_{modifiedName}</code>. Tokens: <code>{date}</code>, <code>{timestamp}</code>, <code>{comparisonType}</code>, <code>{originalName}</code>, <code>{modifiedName}</code>.</li>
-    <li><strong>Result name</strong> - the base name of the result files (default <em>ComparisonResult</em>). Existing files are never overwritten; a number is added instead.</li>
-    <li><strong>Create ZIP</strong> - also zips the result folder.</li>
-    <li>Each result folder gets a <code>manifest.json</code> that records what was compared and saved.</li>
+    <li><strong>Folder template</strong> - used only with <em>Create ZIP package</em>: the sub-folder (inside the output folder) that holds the package. The default is <code>{date}\{comparisonType}\{originalName}_vs_{modifiedName}</code>. Tokens: <code>{date}</code>, <code>{timestamp}</code>, <code>{comparisonType}</code>, <code>{originalName}</code>, <code>{modifiedName}</code>.</li>
+    <li><strong>Result name</strong> - the base name of the result files (default <em>ComparisonResult</em>; the default is not sent to Litera, a name you type is). Existing files are never overwritten; a number is added instead.</li>
+    <li><strong>Create ZIP package</strong> - off by default. Off: the results are saved straight into the output folder you chose, with no sub-folder and no <code>manifest.json</code>. On: the results, a <code>manifest.json</code> and a ZIP go into a sub-folder named by the folder template.</li>
+    <li>Files are named <code>Original_vs_Modified_type.ext</code> (or after your <em>Result name</em> if you changed it).</li>
   </ul>
-  <p>If you prefer one flat folder, tick <em>Save results directly in the output folder</em> in Settings (see <a href="#output">After each comparison</a>).</p>
+  <p>Folder template and <em>Create ZIP package</em> are available for the Review and Audit packages only; a single result always goes straight into the output folder.</p>
 </section>
 
 <section id="presets">
@@ -447,7 +448,7 @@
     <tbody>
       <tr><td>Clean uploads</td><td>Deletes the two uploaded source files from the Litera server when a comparison finishes.</td></tr>
       <tr><td>Delete results</td><td>Deletes the result files from the Litera server once they have been downloaded and verified. In the Word and Outlook add-ins this happens once a result has been saved, opened in Word or attached to an email; the menu then shows it as <em>removed from the server</em>. Without this option Litera keeps results for about two days.</td></tr>
-      <tr><td>Save results directly in the output folder</td><td>No date, type or name sub-folders, no <code>manifest.json</code>, no ZIP. Files are named <code>Original_vs_Modified_type.ext</code> (or after your <em>Result name</em> if you changed it). The folder template and ZIP controls are greyed out while this is on.</td></tr>
+      <tr><td>Where results are saved</td><td>Always directly in the output folder you chose. Only a ZIP package gets its own sub-folder (with <code>manifest.json</code>).</td></tr>
       <tr><td>Open the result file after saving it</td><td>Opens the result you asked for in its default application when it has been saved.</td></tr>
     </tbody>
   </table></div>
@@ -467,7 +468,7 @@
   <h3>Run it</h3>
   <ol class="steps">
     <li><strong>Choose the output folder</strong> with <span class="ui">Choose output folder…</span>.</li>
-    <li><strong>Choose the package and folder template</strong> at the bottom, and tick <em>Create ZIP</em> if you want one per result folder.</li>
+    <li><strong>Choose the package and folder template</strong> at the bottom, and tick <em>Create ZIP package</em> if you want a sub-folder with a manifest and ZIP per comparison.</li>
     <li><strong>Select Run selected.</strong> Tick <em>Run comparisons in parallel</em> to submit every comparison first and then wait for them together (only when all selected rows are comparisons).</li>
     <li><strong>Read the Status and Response columns.</strong> <span class="ui">Copy IDs</span> and <span class="ui">Copy</span> put a row's identifiers or full response on the clipboard. <span class="ui">Open output folder</span> appears when the run is done.</li>
   </ol>
@@ -542,6 +543,9 @@
         <div class="opt">Contract v2.docx</div>
         <div class="sec">Preset</div>
         <div class="sel" style="margin-top:0">Default preset: Legal redline</div>
+        <div class="sec">Results to create</div>
+        <div class="opt">☑ Redline (PDF)   ☑ Redline (DOCX)</div>
+        <div class="opt">☐ Track changes (DOCX)   ☐ Redline pages (PDF)</div>
         <div class="go">Compare</div>
       </div>
       <figcaption>The task pane, here in Outlook: the two attachments are already suggested.</figcaption>
@@ -567,6 +571,7 @@
 
   <h3>Everywhere in the pane</h3>
   <ul class="plain">
+    <li><span class="ui">Results to create</span> - tick what you need before you press Compare: Redline (PDF), Redline (DOCX), Track changes (DOCX), Redline pages (PDF) for Word, PDF and text; PDF and PPTX for PowerPoint. Only the ticked results are requested from Litera. Redline PDF and DOCX are ticked at first; your choice is remembered.</li>
     <li><span class="ui">Preset</span> - appears when presets exist for that kind of file. The default preset is always applied; pick another to add it.</li>
     <li><span class="ui">History</span> (clock icon) - lists comparisons from the last two days; select one to see its results again.</li>
     <li>Files over 150 MB, and empty files, are refused immediately with a message.</li>
@@ -593,7 +598,7 @@
       <tr><td><code>-ResultType</code>, <code>-ResultFormat</code></td><td>For example <code>Redline</code> and <code>docx</code>. Default: Redline as pdf (xlsx for Excel).</td></tr>
       <tr><td><code>-Package</code></td><td><code>'Single result'</code> (default), <code>'Review package'</code> or <code>'Audit package'</code>.</td></tr>
       <tr><td><code>-Preset</code></td><td>Name of a preset to add on top of the default preset.</td></tr>
-      <tr><td><code>-SingleFolder</code></td><td>Save directly in the output folder, with no sub-folders.</td></tr>
+      <tr><td><code>-SingleFolder</code></td><td>Kept for older scripts; results are always saved directly in the output folder.</td></tr>
       <tr><td><code>-Open</code></td><td>Open the result when done.</td></tr>
       <tr><td><code>-Notify</code></td><td>Show a Windows notification when done (useful when running hidden).</td></tr>
       <tr><td><code>-OriginalPassword</code>, <code>-ModifiedPassword</code></td><td>Passwords for protected files, as a <code>SecureString</code>.</td></tr>
@@ -642,7 +647,7 @@
       <tr><td>Global output folder</td><td>Where results go when a tab or the runner has no folder of its own. <span class="ui">Clear</span> empties it.</td><td>Not set</td></tr>
       <tr><td>Clean uploads</td><td>Delete the uploaded source files from Litera when a comparison finishes.</td><td>Off</td></tr>
       <tr><td>Delete results</td><td>Delete result files from Litera once downloaded (add-ins: once saved, opened or attached).</td><td>Off</td></tr>
-      <tr><td>Save results directly in the output folder</td><td>Flat output: no sub-folders, manifest or ZIP.</td><td>Off</td></tr>
+      <tr><td>Create ZIP package (per tab / runner)</td><td>Review / Audit package only. Off: files go straight into the output folder. On: sub-folder with manifest.json and a ZIP.</td><td>Off</td></tr>
       <tr><td>Open the result file after saving it</td><td>Open the requested result when it is saved.</td><td>Off</td></tr>
       <tr><td>Compare presets</td><td>Add, edit, copy, delete presets; set or clear the default of a comparison type. See <a href="#presets">Presets</a>.</td><td>None</td></tr>
       <tr><td>Show the activity log panel</td><td>Show or hide the log at the bottom of the window.</td><td>On</td></tr>
@@ -785,7 +790,7 @@
   </div>
 </div>
 
-<footer class="end">Litera Cloud Compare API 2.0.0 - user and setup guide. An unofficial community tool: not affiliated with, endorsed by or supported by Litera. Provided as is, without warranty - see the disclaimer in the README.</footer>
+<footer class="end">Litera Cloud Compare API 2.1.0 - user and setup guide. An unofficial community tool: not affiliated with, endorsed by or supported by Litera. Provided as is, without warranty - see the disclaimer in the README.</footer>
 
 <script>
 (function () {
