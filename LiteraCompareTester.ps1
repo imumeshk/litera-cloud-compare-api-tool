@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Litera Public API - Compare Tester (WPF GUI)
 
@@ -156,7 +156,7 @@ Add-Type -AssemblyName WindowsBase
 # Tool version (shown in the support bundle and by -SupportBundle).  The add-in manifests carry their own version
 # ($AddinVersion): it changes only when a manifest changes, so Word and Outlook notice it.
 # ----------------------------------------------------------------------------
-$LiteraToolVersion = '2.0.0'
+$LiteraToolVersion = '2.1.0'
 
 # ----------------------------------------------------------------------------
 # Config storage (base URL + API key persisted between runs)
@@ -405,6 +405,11 @@ $AddinHtml = @'
       <select id="preset"></select>
     </div>
 
+    <div id="outputs-wrap" class="outputs" hidden>
+      <div class="outputs-title">Results to create</div>
+      <div id="outputs-list"></div>
+    </div>
+
     <div id="compare-wrap" class="compare-wrap" hidden>
       <button type="button" id="compare" class="primary">Compare</button>
     </div>
@@ -540,6 +545,10 @@ svg { width:20px; height:20px; flex:0 0 20px; fill:none; stroke:currentColor; st
 .row.attach .aname { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .row.attach .asize { flex:0 0 auto; color:var(--muted); font-size:12.5px; font-weight:400; }
 
+.outputs { margin-top:16px; }
+.outputs-title { margin-bottom:6px; font-size:14px; font-weight:700; }
+.outputs label { display:flex; align-items:center; gap:8px; padding:4px 0; font-size:14px; cursor:pointer; }
+.outputs input { margin:0; }
 .preset { margin-top:16px; }
 .preset label { display:block; margin-bottom:4px; font-size:14px; font-weight:700; }
 .preset select { display:block; width:100%; padding:10px 12px; border:0; border-radius:6px; background:var(--fill); color:var(--text); font:inherit; }
@@ -603,6 +612,27 @@ $AddinJs = @'
   var token = tokenMeta ? tokenMeta.getAttribute('content') : '';
   var started = false;
   var MASK_BY_CSS = (typeof CSS !== 'undefined') && !!CSS.supports && CSS.supports('-webkit-text-security', 'disc');
+
+  // What can be asked for, per kind of comparison.  Litera only produces the results requested when the comparison is created,
+  // so exactly the ticked ones are requested (a Redline is never turned into track changes behind your back).
+  var OUTPUT_CHOICES = {
+    document: [
+      { type: 'redline', format: 'pdf', label: 'Redline (PDF)', on: true },
+      { type: 'redline', format: 'docx', label: 'Redline (DOCX)', on: true },
+      { type: 'redlinewithtrackedchanges', format: 'docx', label: 'Track changes (DOCX)', on: false },
+      { type: 'redlinepages', format: 'pdf', label: 'Redline pages only (PDF)', on: false }
+    ],
+    presentation: [
+      { type: 'redline', format: 'pdf', label: 'Redline (PDF)', on: true },
+      { type: 'redline', format: 'pptx', label: 'Redline (PPTX)', on: true }
+    ],
+    spreadsheet: [
+      { type: 'redline', format: 'xlsx', label: 'Redline (XLSX)', on: true }
+    ]
+  };
+  var outputPick = {};            // 'kind|type|format' -> true / false (what the user ticked; remembered between sessions)
+  var outputSignature = '';
+  try { outputPick = JSON.parse(window.localStorage.getItem('litera-outputs') || '{}') || {}; } catch (e) { outputPick = {}; }
 
   var state = {
     docs: { original: null, modified: null },  // { blob, name, password, protected, required }
@@ -721,13 +751,16 @@ $AddinJs = @'
     var kinds = both ? [kindOf(state.docs.original.name), kindOf(state.docs.modified.name)] : null;
     var mismatch = !!(kinds && kinds[0] && kinds[1] && kinds[0] !== kinds[1]);
     $('compare-wrap').hidden = !!(state.result || state.busy);
-    $('compare').disabled = !both || loading || mismatch || blocked.length > 0;
+    var noOutput = both && !mismatch && selectedOutputs().length === 0;
+    $('compare').disabled = !both || loading || mismatch || blocked.length > 0 || noOutput;
     var many = blocked.length > 1;
     if (state.busy) {
       setNotice('');
     } else if (mismatch) {
       setNotice("These files can't be compared with each other.",
                 ' The original is ' + KIND_PHRASES[kinds[0]] + ' and the modified is ' + KIND_PHRASES[kinds[1]] + '. Choose two of the same kind.');
+    } else if (noOutput) {
+      setNotice('Choose at least one result to create.', '');
     } else if (state.failed.length) {
       setNotice(state.failed.length > 1 ? 'The passwords were not accepted.' : 'The password for the ' + state.failed[0] + ' document was not accepted.',
                 ' Check it and try again, or remove the file from the comparison.');
@@ -776,6 +809,7 @@ $AddinJs = @'
       $('open-word').hidden = !(wordFile && wordCanOpen());
     }
     renderPresets();
+    renderOutputs();
     renderActions();
   }
 
@@ -1288,6 +1322,46 @@ $AddinJs = @'
     return originalKind || modifiedKind;
   }
 
+  function outputKey(kind, choice) { return kind + '|' + choice.type + '|' + choice.format; }
+
+  function isOutputOn(kind, choice) {
+    var key = outputKey(kind, choice);
+    return Object.prototype.hasOwnProperty.call(outputPick, key) ? !!outputPick[key] : choice.on;
+  }
+
+  // The results to request for the current kind of comparison.
+  function selectedOutputs() {
+    var kind = currentKind();
+    return (OUTPUT_CHOICES[kind] || []).filter(function (c) { return isOutputOn(kind, c); })
+      .map(function (c) { return { type: c.type, format: c.format }; });
+  }
+
+  function renderOutputs() {
+    var kind = currentKind();
+    var choices = (kind && !state.result) ? (OUTPUT_CHOICES[kind] || []) : [];
+    // A single possible result needs no choice.
+    $('outputs-wrap').hidden = choices.length < 2;
+    var signature = String(kind) + '|' + choices.map(function (c) { return isOutputOn(kind, c) ? '1' : '0'; }).join('');
+    if (signature === outputSignature) { return; }
+    outputSignature = signature;
+    var list = $('outputs-list');
+    list.textContent = '';
+    choices.forEach(function (choice) {
+      var label = document.createElement('label');
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = isOutputOn(kind, choice);
+      box.addEventListener('change', function () {
+        outputPick[outputKey(kind, choice)] = box.checked;
+        try { window.localStorage.setItem('litera-outputs', JSON.stringify(outputPick)); } catch (e) { /* remembered choices are optional */ }
+        renderActions();
+      });
+      label.appendChild(box);
+      label.appendChild(document.createTextNode(choice.label));
+      list.appendChild(label);
+    });
+  }
+
   function renderPresets() {
     var kind = currentKind();
     var list = kind ? presetInfo.presets.filter(function (p) { return p.family === kind; }) : [];
@@ -1394,7 +1468,7 @@ $AddinJs = @'
     try {
       var original = await uploadDocument(state.docs.original, state.abort.signal);
       var modified = await uploadDocument(state.docs.modified, state.abort.signal);
-      // No result list is sent: the server requests every result type the Save menu offers.
+      // Only the ticked results are requested: Litera creates nothing else.
       var created = await api('/api/compare', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1406,7 +1480,8 @@ $AddinJs = @'
           modifiedName: state.docs.modified.name,
           originalPassword: state.docs.original.password || '',
           modifiedPassword: state.docs.modified.password || '',
-          preset: state.preset
+          preset: state.preset,
+          outputs: selectedOutputs()
         })
       });
       var done = await waitForResult(created.id, state.abort.signal);
@@ -1490,7 +1565,13 @@ $AddinJs = @'
     return api('/api/recent').then(function (data) {
       historyItems = (data && data.items) || [];
       renderHistory();
-    }).catch(function () { /* the history is optional */ });
+    }).catch(function (error) {
+      // The history is optional, but say why it is empty instead of showing "No recent comparisons yet".
+      historyItems = [];
+      renderHistory();
+      $('history-empty').hidden = false;
+      $('history-empty').textContent = 'The history could not be loaded: ' + (error && error.message ? error.message : 'unknown error');
+    });
   }
 
   function openHistory() {
@@ -2557,13 +2638,29 @@ function Invoke-LiteraHttpWithRetry {
 }
 
 function Get-LiteraResponseDiagnostics {
+    # A readable account of a failed response: request ids from the headers, and - for the usual JSON problem report
+    # ({"title":..., "status":..., "traceId":...}) - its title and trace id.  A 5xx answer is a fault on the service side, so
+    # the text says so and names what to give Litera support.  Anything that is not a problem report is shown as received.
     param($Response, [string]$Body)
     $ids = @()
-    foreach ($name in 'x-request-id','x-correlation-id','traceparent') {
+    foreach ($name in 'x-request-id', 'x-correlation-id', 'traceparent') {
         $values = $null
         if ($Response.Headers.TryGetValues($name, [ref]$values)) { $ids += "$name=$($values -join ',')" }
     }
     $detail = if ($Body) { ($Body -replace '[\r\n]+', ' ').Substring(0, [Math]::Min(2000, $Body.Length)) } else { '' }
+    $problem = $null
+    if ($Body) { try { $problem = $Body | ConvertFrom-Json -ErrorAction Stop } catch { $problem = $null } }
+    if ($problem -and ($problem.traceId -or $problem.title)) {
+        $traceText = [string]$problem.traceId
+        $traceMatch = [regex]::Match($traceText, '^00-([0-9a-fA-F]{32})-')
+        $traceShort = if ($traceMatch.Success) { $traceMatch.Groups[1].Value } else { $traceText }
+        $summary = (("$($problem.title) $($problem.detail)").Trim())
+        if ($traceShort) { $summary += " (Trace ID: $traceShort)" }
+        if ([int]$Response.StatusCode -ge 500) {
+            $summary += " - this is a fault on the Litera service side, not in your file or API key. Try again later; if it keeps happening, give Litera support the Trace ID and the time ($((Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz')))."
+        }
+        $detail = $summary
+    }
     return ((@($ids) + @($detail) | Where-Object { $_ }) -join ' | ')
 }
 
@@ -2619,7 +2716,8 @@ function Get-LiteraResultApiName {
     # (the docs example is "Comparison Result.docx").
     param([string]$ResultName, [string]$Format)
     $name = ([string]$ResultName).Trim()
-    if (-not $name) { return $null }
+    # The default name is not sent: the service names each result itself, so results of different runs and types can never share a name.
+    if (-not $name -or $name -ieq 'ComparisonResult') { return $null }
     $name = ConvertTo-SafeFileName $name 'ComparisonResult'
     if ([System.IO.Path]::GetExtension($name).TrimStart('.') -ine $Format) { $name = "$name.$Format" }
     if ($name.Length -gt 255) { $name = $name.Substring(0, 255 - $Format.Length - 1) + ".$Format" }
@@ -2644,18 +2742,44 @@ function Format-LiteraComparisonFailure {
     return "Comparison failed: $code - $($Status.errorDescription).$hint (comparison id=$($Status.id), traceId=$($Status.traceId))"
 }
 
+function ConvertTo-LiteraJobList {
+    # Flattens whatever ConvertFrom-Json produced into plain job objects.  Windows PowerShell 5.1 can wrap an array it re-serialises as
+    # {"value":[...],"Count":n}, and a damaged jobs.json can contain such wrappers inside each other: every entry that has an id is
+    # kept, wrappers are opened, anything else is dropped.  The result is always a flat array of independent objects.
+    param($Items)
+    $jobs = New-Object System.Collections.Generic.List[object]
+    foreach ($item in @($Items)) {
+        if ($null -eq $item -or $item -is [string]) { continue }
+        $names = @($item.PSObject.Properties | ForEach-Object { $_.Name })
+        if ($names -contains 'id' -and [string]$item.id) {
+            $copy = [ordered]@{}
+            foreach ($property in $item.PSObject.Properties) { $copy[$property.Name] = $property.Value }
+            # sourceFileIds must stay an array of strings (a damaged file may hold one space-separated string).
+            $copy['sourceFileIds'] = @(@($copy['sourceFileIds']) | ForEach-Object { ([string]$_ -split '\s+') } | Where-Object { $_ })
+            foreach ($default in @(@('state', 'Submitted'), @('folder', ''), @('error', ''))) { if (-not $copy.Contains($default[0])) { $copy[$default[0]] = $default[1] } }
+            $jobs.Add([pscustomobject]$copy)
+        } elseif ($names -contains 'value') {
+            foreach ($inner in @(ConvertTo-LiteraJobList -Items $item.value)) { $jobs.Add($inner) }
+        }
+    }
+    return @($jobs.ToArray())
+}
+
 function Read-LiteraJobs {
     # Local run history: one entry per comparison created by this tool (no secrets are stored).
     if (-not (Test-Path -LiteralPath $JobsPath)) { return @() }
-    try { return @(Get-Content -LiteralPath $JobsPath -Raw | ConvertFrom-Json) } catch { return @() }
+    try { return @(ConvertTo-LiteraJobList -Items (Get-Content -LiteralPath $JobsPath -Raw | ConvertFrom-Json)) } catch { return @() }
 }
 
 function Write-LiteraJobs {
     param($Jobs)
     try {
         if (-not (Test-Path -LiteralPath $ConfigDir)) { New-Item -ItemType Directory -Path $ConfigDir -Force | Out-Null }
-        $recent = @($Jobs | Sort-Object createdAt | Select-Object -Last 200)
-        ConvertTo-Json -InputObject $recent -Depth 6 | Set-Content -LiteralPath $JobsPath -Encoding UTF8
+        $recent = @(ConvertTo-LiteraJobList -Items $Jobs | Sort-Object createdAt | Select-Object -Last 200)
+        # Built as one plain object array and written with -InputObject, so 5.1 cannot add its value / Count wrapper.
+        $text = ConvertTo-Json -InputObject ([object[]]$recent) -Depth 6
+        if ($recent.Count -eq 0) { $text = '[]' }
+        Set-Content -LiteralPath $JobsPath -Value $text -Encoding UTF8
     } catch { }
 }
 
@@ -2882,9 +3006,13 @@ function Export-LiteraChangeListSummary {
 function Save-LiteraComparisonOutputs {
     param($Client, [string]$BaseUrl, $Status, [string]$OutputRoot, [string]$FolderTemplate,
           [string]$ComparisonType, [string]$OriginalPath, [string]$ModifiedPath, [string]$ResultName,
-          [scriptblock]$LogFn = { }, [scriptblock]$CancelCheck = { $false }, [bool]$CreateZip = $true, [bool]$DeleteResultFiles = $false, $ResultRequests = $null, [bool]$FlatOutput = $false)
+          [scriptblock]$LogFn = { }, [scriptblock]$CancelCheck = { $false }, [bool]$CreateZip = $false, [bool]$DeleteResultFiles = $false, $ResultRequests = $null, [bool]$FlatOutput = $false)
+    # Where the files go: the chosen output folder itself - no sub-folder, no manifest.json.  Only a package (Create ZIP) gets a
+    # sub-folder of its own inside the output folder, with manifest.json and the ZIP next to the results.  ($FlatOutput is kept
+    # for older callers and ignored: the old "single folder" option is now simply how saving works.)
+    $FlatOutput = -not $CreateZip
     if ($FlatOutput) {
-        # Single-folder mode: the files go straight into the chosen folder.
+        # The files go straight into the chosen folder.
         if (-not (Test-Path -LiteralPath $OutputRoot -PathType Container)) { throw "Output folder does not exist: $OutputRoot" }
         $folder = $OutputRoot
     } else {
@@ -2968,10 +3096,23 @@ function Get-LiteraResultRequests {
             elseif ($TypeDef.Key -eq 'Presentations - Inline') { & $addRequest 'Redline' 'pptx'; & $addRequest 'Redline' 'pdf'; & $addRequest 'ChangeList' 'json' }
         }
     }
+    # "Single result" means exactly the chosen type and format: nothing else is requested, whatever the extra-outputs box holds.
+    if ($Preset -eq 'Single result' -or [string]::IsNullOrWhiteSpace($Preset)) { $AdditionalOutputs = '' }
     foreach ($spec in @($AdditionalOutputs -split '[,;\r\n]' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
         $parts = $spec -split '\.', 2
         if ($parts.Count -ne 2) { throw "Additional output '$spec' must be in type.format form, such as ChangeList.json." }
         & $addRequest $parts[0].Trim() $parts[1].Trim()
+    }
+    # Every result needs its OWN name.  When two requests carry the same name (Redline.pdf and RedlinePages.pdf would both be
+    # "ComparisonResult.pdf", Redline.docx and RedlineWithTrackedChanges.docx both "ComparisonResult.docx") the service can hand
+    # the same stored file back for both - a plain redline then comes back with track changes, and "redline pages only" returns
+    # the full redline.  Results that share a name get the result type added to it.
+    $nameCounts = @{}
+    foreach ($request in $requests) { if ($request.PSObject.Properties['name']) { $nameCounts[([string]$request.name).ToLowerInvariant()] = 1 + [int]$nameCounts[([string]$request.name).ToLowerInvariant()] } }
+    foreach ($request in $requests) {
+        if ($request.PSObject.Properties['name'] -and $nameCounts[([string]$request.name).ToLowerInvariant()] -gt 1) {
+            $request.name = Get-LiteraResultApiName -ResultName "$ResultName $($request.type)" -Format ([string]$request.format)
+        }
     }
     return @($requests.ToArray())
 }
@@ -3224,7 +3365,7 @@ function Resume-LiteraComparison {
     param($Client, [string]$BaseUrl, [string]$ComparisonId, [string]$OutputRoot,
           [string]$FolderTemplate = '{date}\{comparisonType}\{originalName}_vs_{modifiedName}',
           [scriptblock]$LogFn = { }, [scriptblock]$ProgressFn = $null, [scriptblock]$CancelCheck = { $false },
-          [bool]$DeleteResultFiles = $false, [bool]$CleanupUploadedFiles = $false, [bool]$CreateZip = $true, [bool]$FlatOutput = $false, [bool]$OpenAfterSave = $false)
+          [bool]$DeleteResultFiles = $false, [bool]$CleanupUploadedFiles = $false, [bool]$CreateZip = $false, [bool]$FlatOutput = $false, [bool]$OpenAfterSave = $false)
     $id = ([string]$ComparisonId).Trim()
     if (-not $id) { throw 'A comparison ID is required.' }
     if (-not $OutputRoot -or -not (Test-Path -LiteralPath $OutputRoot -PathType Container)) { throw 'Choose an output folder first - resumed results are saved there.' }
@@ -3426,6 +3567,7 @@ $ComparisonTypes = @(
             'RedlineWithTrackedChanges' = @('doc','docx')
             'RedlinePages'               = @('pdf')
             'ChangeList'                 = @('json')
+            'AiReadyRedline'             = @('md')
         }
     }
     # Note: the plain/"universal" presentations endpoint
@@ -4739,7 +4881,15 @@ public static class LiteraTransfer
     $addinMaxPending = 8
 
     function Get-AddinErrorText {
+        # A short, readable text for the task pane: the title and trace id of a JSON problem report, else the first 300 characters.
         param([string]$Body)
+        $problem = $null
+        if ($Body) { try { $problem = $Body | ConvertFrom-Json -ErrorAction Stop } catch { $problem = $null } }
+        if ($problem -and $problem.title) {
+            $traceMatch = [regex]::Match([string]$problem.traceId, '^00-([0-9a-fA-F]{32})-')
+            $trace = if ($traceMatch.Success) { " (Trace ID: $($traceMatch.Groups[1].Value))" } elseif ($problem.traceId) { " (Trace ID: $($problem.traceId))" } else { '' }
+            return ("$($problem.title)$trace").Trim()
+        }
         $flat = (([string]$Body) -replace '\s+', ' ').Trim()
         return $flat.Substring(0, [Math]::Min(300, $flat.Length))
     }
@@ -4838,7 +4988,14 @@ public static class LiteraTransfer
         $typeDef = Select-AddinTypeDef -Family $originalFamily
         if (-not $typeDef) { throw "$($addinFamilies[$originalFamily].Label) comparison is not offered for this Litera tenant." }
 
-        $outputs = @($payload.outputs | Where-Object { $_ })
+        $outputs = @($payload.outputs | Where-Object { $_ -and $_.type -and $_.format })
+        $allowedOutputs = @($script:AddinOutputsByKey[$typeDef.Key])
+        if ($outputs.Count -gt 0 -and $allowedOutputs.Count -gt 0) {
+            $kept = @($outputs | Where-Object { $allowedOutputs -contains ("$($_.type).$($_.format)").ToLowerInvariant() })
+            foreach ($dropped in @($outputs | Where-Object { $kept -notcontains $_ })) { Write-LiteraLog "Result $($dropped.type).$($dropped.format) is not offered for $($typeDef.Key) by this tenant - not requested." 'WARN' }
+            if ($kept.Count -eq 0) { throw "None of the chosen results is offered for $($typeDef.Key) by this Litera tenant." }
+            $outputs = $kept
+        }
         if ($outputs.Count -eq 0) { $outputs = @(Get-AddinDefaultOutputs -TypeDef $typeDef) }
         $extra = (@($outputs | Select-Object -Skip 1 | ForEach-Object { "$($_.type).$($_.format)" }) -join ',')
         $resultName = 'ComparisonResult'
@@ -4908,9 +5065,11 @@ public static class LiteraTransfer
         # Comparisons (Word / PDF, PowerPoint, Excel) from the local run history (jobs.json - the add-in and the WPF tool both write to it) that are
         # still inside the server's 48-hour retention window.
         $cutoff = (Get-Date).AddHours(-48)
-        $items = foreach ($job in @(Read-LiteraJobs)) {
+        $allJobs = @(Read-LiteraJobs)
+        if ($allJobs.Count -eq 0) { Write-LiteraLog "History: no entries in $JobsPath (exists: $(Test-Path -LiteralPath $JobsPath))." }
+        $items = foreach ($job in @($allJobs)) {
             if ($addinTypeKeys -notcontains [string]$job.type -or [string]$job.state -eq 'Failed') { continue }
-            try { $created = [datetime]$job.createdAt } catch { continue }
+            try { $created = [datetime]$job.createdAt } catch { Write-LiteraLog "History: skipped entry $($job.id) - unreadable date '$($job.createdAt)'." 'WARN'; continue }
             if ($created -le $cutoff) { continue }
             [ordered]@{ id = [string]$job.id; original = [string]$job.originalName; modified = [string]$job.modifiedName; createdAt = $created.ToUniversalTime().ToString('o') }
         }
@@ -5376,7 +5535,7 @@ $settingsXaml = @'
         <TextBlock Style="{StaticResource SectionLabel}" Text="AFTER EACH COMPARISON"/>
         <CheckBox x:Name="CleanupUploadsBox" Margin="0,12,0,0" ToolTip="Delete the two uploaded source files when the comparison finishes"><TextBlock TextWrapping="Wrap" Text="Clean uploads - delete the two uploaded source files from the server when a comparison finishes"/></CheckBox>
         <CheckBox x:Name="DeleteResultsBox" Margin="0,10,0,0" ToolTip="After every result file has been downloaded and verified, delete the result files from the Litera server (they otherwise expire after about two days). In the Word and Outlook add-ins a result is deleted once you have saved, opened or attached it."><TextBlock TextWrapping="Wrap" Text="Delete results - delete the result files from the server once they have been downloaded and verified (in the Word / Outlook add-in: once a result has been saved, opened or attached)"/></CheckBox>
-        <CheckBox x:Name="SaveInSingleFolderBox" Margin="0,10,0,0" ToolTip="Instead of {date}\{comparisonType}\{originalName}_vs_{modifiedName} sub-folders, every result file is saved directly in the output folder"><TextBlock TextWrapping="Wrap" Text="Save results directly in the output folder - no date / comparison type / name sub-folders, and no manifest.json or ZIP (files are named Original_vs_Modified_type.ext)"/></CheckBox>
+        <CheckBox x:Name="SaveInSingleFolderBox" Visibility="Collapsed" Margin="0,10,0,0" ToolTip="Instead of {date}\{comparisonType}\{originalName}_vs_{modifiedName} sub-folders, every result file is saved directly in the output folder"><TextBlock TextWrapping="Wrap" Text="Save results directly in the output folder - no date / comparison type / name sub-folders, and no manifest.json or ZIP (files are named Original_vs_Modified_type.ext)"/></CheckBox>
         <CheckBox x:Name="OpenAfterSaveBox" Margin="0,10,0,0" ToolTip="The requested result is opened with the application Windows associates with its file type"><TextBlock TextWrapping="Wrap" Text="Open the result file after saving it"/></CheckBox>
       </StackPanel>
     </Border>
@@ -5543,16 +5702,21 @@ function Update-ServerStatusDisplay {
 }
 
 function Update-SaveModeDisplays {
-    # Single-folder mode ignores the folder template and ZIP: grey those controls out on every tab and in the runner.
-    $flat = [bool]$SaveInSingleFolderBox.IsChecked
+    # "Single result" always saves the one file straight into the output folder: the ZIP option and the folder template
+    # only apply to the Review / Audit packages, so they are greyed out (and ZIP cleared) while Single result is chosen.
     foreach ($tab in @($MainTabs.Items)) {
-        foreach ($controlName in 'OutputTemplateBox', 'CreateZipBox') {
-            $control = $tab.FindName($controlName)
-            if ($control) { $control.IsEnabled = -not $flat }
-        }
+        $presetBox = $tab.FindName('OutputPresetBox')
+        if (-not $presetBox) { continue }
+        $single = (-not $presetBox.SelectedItem) -or ([string]$presetBox.SelectedItem -eq 'Single result')
+        $zipBox = $tab.FindName('CreateZipBox'); $templateBox = $tab.FindName('OutputTemplateBox')
+        if ($zipBox) { if ($single) { $zipBox.IsChecked = $false }; $zipBox.IsEnabled = -not $single }
+        if ($templateBox) { $templateBox.IsEnabled = -not $single }
     }
-    if ($RunnerTemplateBox) { $RunnerTemplateBox.IsEnabled = -not $flat }
-    if ($RunnerZipBox) { $RunnerZipBox.IsEnabled = -not $flat }
+    if ($RunnerPackageBox) {
+        $runnerSingle = (-not $RunnerPackageBox.SelectedItem) -or ([string]$RunnerPackageBox.SelectedItem -eq 'Single result')
+        if ($RunnerZipBox) { if ($runnerSingle) { $RunnerZipBox.IsChecked = $false }; $RunnerZipBox.IsEnabled = -not $runnerSingle }
+        if ($RunnerTemplateBox) { $RunnerTemplateBox.IsEnabled = -not $runnerSingle }
+    }
 }
 
 function Save-SettingsFromUi {
@@ -6601,7 +6765,7 @@ function New-ComparisonTab {
        </Grid>
        <TextBlock x:Name="OutputFolderHint" Margin="100,4,0,0" Foreground="#64748B" FontSize="11.5" TextWrapping="Wrap"/>
        <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="100"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="Folder template"/><TextBox x:Name="OutputTemplateBox" Grid.Column="1" Text="{}{date}\{comparisonType}\{originalName}_vs_{modifiedName}" ToolTip="Tokens: {date}, {timestamp}, {comparisonType}, {originalName}, {modifiedName}"/><CheckBox x:Name="CreateZipBox" Grid.Column="2" Margin="14,0,0,0" IsChecked="True" VerticalAlignment="Center" Content="Create ZIP"/>
+        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="Folder template"/><TextBox x:Name="OutputTemplateBox" Grid.Column="1" Text="{}{date}\{comparisonType}\{originalName}_vs_{modifiedName}" ToolTip="Tokens: {date}, {timestamp}, {comparisonType}, {originalName}, {modifiedName}"/><CheckBox x:Name="CreateZipBox" Grid.Column="2" Margin="14,0,0,0" IsChecked="False" VerticalAlignment="Center" Content="Create ZIP package" ToolTip="Review / Audit packages only. Off: results are saved straight into the output folder. On: they go into a sub-folder (named by the folder template) with manifest.json, plus a ZIP. Not available for Single result."/>
        </Grid>
       </StackPanel>
      </Border>
@@ -6627,7 +6791,7 @@ function New-ComparisonTab {
       <TextBlock FontSize="12" Foreground="#64748B" Margin="0,10,0,3" Text="Other top-level JSON"/>
       <TextBox x:Name="ExtraJsonBox" Height="80" Text="{}{}" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" VerticalContentAlignment="Top" FontFamily="Consolas" FontSize="11.5"/>
       <TextBlock FontSize="12" Foreground="#64748B" Margin="0,10,0,3" Text="Extra outputs"/>
-      <TextBox x:Name="AdditionalOutputsBox" ToolTip="Optional comma-separated type.format values, e.g. redline.pdf, changeList.json"/>
+      <TextBox x:Name="AdditionalOutputsBox" ToolTip="Optional comma-separated type.format values, e.g. redline.pdf, changeList.json. Used only with the Review package / Audit package options - 'Single result' requests just the chosen type and format."/>
      </StackPanel>
     </Border>
 
@@ -6678,6 +6842,7 @@ function New-ComparisonTab {
         $resultFormat.IsEnabled = ($resultFormat.Items.Count -gt 1)
     }.GetNewClosure()
     $resultType.Add_SelectionChanged($refreshFormats); & $refreshFormats
+    $outputPreset.Add_SelectionChanged({ Update-SaveModeDisplays })
     $originalBrowseButton.Add_Click({
         $dialog = New-Object System.Windows.Forms.OpenFileDialog
         $dialog.Filter = $tabType.InputFilter
@@ -6753,7 +6918,7 @@ function New-ComparisonTab {
             # Default preset (always) + the selected preset + the Settings JSON box, merged; '{}' when there is nothing to send.
             $presetName = if ($context.Preset.SelectedIndex -gt 0) { [string]$context.Preset.SelectedItem } else { '' }
             $settingsJson = Resolve-LiteraPresetSettingsJson -TypeKey $context.TypeDef.Key -PresetName $presetName -ManualJson $context.SettingsOverride.Text -LogFn $logFn
-            $run = Invoke-LiteraComparisonRun -Client $client -BaseUrl $baseUrl -TypeDef $context.TypeDef -OriginalPath $context.Original.Text -ModifiedPath $context.Modified.Text -ResultType $context.ResultType.SelectedItem -ResultFormat $context.ResultFormat.SelectedItem -ResultName $context.ResultName.Text -ResultRequests $requests -OutputRoot $outputRoot -FolderTemplate $context.OutputTemplate.Text -CreateZip ([bool]$context.CreateZip.IsChecked) -DeleteResultFiles $deleteResults -CleanupUploadedFiles ([bool]$CleanupUploadsBox.IsChecked) -FlatOutput ([bool]$SaveInSingleFolderBox.IsChecked) -OpenAfterSave ([bool]$OpenAfterSaveBox.IsChecked) -OriginalReportName $context.OriginalReportName.Text -ModifiedReportName $context.ModifiedReportName.Text -OriginalPassword $context.OriginalPassword.Password -ModifiedPassword $context.ModifiedPassword.Password -SettingsOverrideJson $settingsJson -ExtraJson $context.ExtraJson.Text -LogFn $logFn -CancelCheck $cancelCheck -StatusFn $statusFn -ProgressFn $progressFn
+            $run = Invoke-LiteraComparisonRun -Client $client -BaseUrl $baseUrl -TypeDef $context.TypeDef -OriginalPath $context.Original.Text -ModifiedPath $context.Modified.Text -ResultType $context.ResultType.SelectedItem -ResultFormat $context.ResultFormat.SelectedItem -ResultName $context.ResultName.Text -ResultRequests $requests -OutputRoot $outputRoot -FolderTemplate $context.OutputTemplate.Text -CreateZip ([bool]$context.CreateZip.IsChecked -and [string]$context.OutputPreset.SelectedItem -ne 'Single result') -DeleteResultFiles $deleteResults -CleanupUploadedFiles ([bool]$CleanupUploadsBox.IsChecked) -FlatOutput ([bool]$SaveInSingleFolderBox.IsChecked) -OpenAfterSave ([bool]$OpenAfterSaveBox.IsChecked) -OriginalReportName $context.OriginalReportName.Text -ModifiedReportName $context.ModifiedReportName.Text -OriginalPassword $context.OriginalPassword.Password -ModifiedPassword $context.ModifiedPassword.Password -SettingsOverrideJson $settingsJson -ExtraJson $context.ExtraJson.Text -LogFn $logFn -CancelCheck $cancelCheck -StatusFn $statusFn -ProgressFn $progressFn
             $package = $run.Package
             $primaryFile = Get-LiteraPrimaryFile -Package $package -PrimaryType ([string]$context.ResultType.SelectedItem) -PrimaryFormat ([string]$context.ResultFormat.SelectedItem)
             $context.LastResult = [pscustomobject]@{ Folder = [string]$package.Folder; File = $(if ($primaryFile) { [string]$primaryFile.Path } else { '' }) }
@@ -6804,7 +6969,7 @@ $runnerXaml = @'
     <StackPanel>
      <WrapPanel>
       <CheckBox x:Name="RunnerParallelBox" Margin="0,0,16,6" VerticalAlignment="Center" Content="Run comparisons in parallel" ToolTip="Submit every comparison first, then poll them together. Used only when every selected row is a comparison row."/>
-      <CheckBox x:Name="RunnerZipBox" Margin="0,0,16,6" VerticalAlignment="Center" IsChecked="True" Content="Create ZIP" ToolTip="Also zip each result folder"/>
+      <CheckBox x:Name="RunnerZipBox" Margin="0,0,16,6" VerticalAlignment="Center" IsChecked="False" Content="Create ZIP package" ToolTip="Off: results are saved straight into the output folder. On: each comparison gets a sub-folder with manifest.json, plus a ZIP."/>
       <StackPanel Orientation="Horizontal" Margin="0,0,16,6"><TextBlock Margin="0,0,6,0" VerticalAlignment="Center" Text="Package"/><ComboBox x:Name="RunnerPackageBox" Width="130" ToolTip="Result files requested for every comparison row"/></StackPanel>
       <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><TextBlock Margin="0,0,6,0" VerticalAlignment="Center" Text="Folder template"/><TextBox x:Name="RunnerTemplateBox" Width="270" Text="{}{date}\{comparisonType}\{originalName}_vs_{modifiedName}" ToolTip="Tokens: {date}, {timestamp}, {comparisonType}, {originalName}, {modifiedName}"/></StackPanel>
      </WrapPanel>
@@ -6818,6 +6983,7 @@ $runnerXaml = @'
 $runnerTab = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$runnerXaml)))
 foreach ($name in 'AddRunnerRowButton','ImportRunnerSpecButton','AddFromSpecButton','RemoveRunnerRowButton','OutputFolderButton','OutputFolderText','RunnerGrid','RunnerProgress','RunSelectedButton','StopRunnerButton','RunnerStatusText','ApiCallBox','AddApiCallButton','ApiCallHint','AddFolderRowsButton','RunnerParallelBox','RunnerZipBox','RunnerPackageBox','RunnerTemplateBox','RunnerOpenFolderButton') { Set-Variable -Name $name -Value $runnerTab.FindName($name) -Scope Script }
 foreach ($preset in 'Single result','Review package','Audit package') { [void]$RunnerPackageBox.Items.Add($preset) }; $RunnerPackageBox.SelectedIndex = 0
+$RunnerPackageBox.Add_SelectionChanged({ Update-SaveModeDisplays })
 $script:RunnerOutputFolder = $null; $global:LiteraRun.Cancel = $false; $script:LastImportedSpecApiPaths = @(); $script:LastImportedSpecOps = @()
 $script:RunnerTable = New-Object System.Data.DataTable
 foreach ($column in 'Status','Type','Original','Modified','ResultType','ResultFormat','ResultName','Response') { [void]$script:RunnerTable.Columns.Add($column) }
@@ -7037,7 +7203,7 @@ $RunSelectedButton.Add_Click({
     try {
         $baseUrl = $BaseUrlBox.Text.TrimEnd('/')
         $runnerPreset = [string]$RunnerPackageBox.SelectedItem; if (-not $runnerPreset) { $runnerPreset = 'Single result' }
-        $runnerTemplate = [string]$RunnerTemplateBox.Text; $runnerZip = [bool]$RunnerZipBox.IsChecked
+        $runnerTemplate = [string]$RunnerTemplateBox.Text; $runnerZip = ([bool]$RunnerZipBox.IsChecked -and $runnerPreset -ne 'Single result')
         # Parallel mode only applies when every selected row is a comparison row (API rows chain values in order).
         $parallel = [bool]$RunnerParallelBox.IsChecked
         if ($parallel) {
